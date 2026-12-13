@@ -135,7 +135,8 @@ def fetch_agent(state: AgentState) -> dict[str, Any]:
 
     remaining = budget - calls_used
     if len(ai.tool_calls) > remaining:
-        ai = AIMessage(content=ai.content, tool_calls=ai.tool_calls[:remaining], id=ai.id)
+        # model_copy keeps provider metadata (e.g. Gemini thought signatures) intact.
+        ai = ai.model_copy(update={"tool_calls": ai.tool_calls[:remaining]})
         errors.append(f"fetch_agent: trimmed tool calls to the remaining budget ({remaining}).")
     return {"messages": [*preamble, ai], "errors": errors}
 
