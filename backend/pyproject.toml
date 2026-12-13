@@ -27,6 +27,8 @@ dev = [
     "pytest==9.2.0",
     "ruff==0.17.7",
     "vulture==2.16",
+    "mypy==2.4.1",
+    "detect-secrets==1.5.0",
     "deptry==0.25.1",
 ]
 
@@ -51,6 +53,13 @@ extend_exclude = ["tests", "scripts", "vulture_whitelist.py"]
 [tool.deptry.per_rule_ignores]
 # langchain-openai/-sarvam/-google-genai are imported lazily inside llm._build (provider switch);
 # uvicorn is the server command, not an import; dev tools are run, not imported.
-DEP002 = ["uvicorn", "pytest", "ruff", "vulture", "deptry"]
+DEP002 = ["uvicorn", "pytest", "ruff", "vulture", "deptry", "mypy", "detect-secrets"]
 # Anthropic is optional: llm._build imports it inside try/except ImportError with an install hint.
 DEP001 = ["langchain_anthropic"]
+
+[tool.mypy]
+python_version = "3.12"
+plugins = ["pydantic.mypy"]
+ignore_missing_imports = true
+check_untyped_defs = true
+files = ["src", "api"]

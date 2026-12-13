@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import operator
 import re
+from collections.abc import Sequence
 from typing import Annotated, Any, NotRequired, TypedDict
 
 from langchain_core.messages import AnyMessage
@@ -57,7 +58,7 @@ def template_fingerprint(p: Posting) -> str | None:
 
 
 def dedupe_postings(
-    existing: list[Posting] | None, new: list[Posting | dict[str, Any]] | None
+    existing: Sequence[Posting] | None, new: Sequence[Posting | dict[str, Any]] | None
 ) -> list[Posting]:
     """Reducer for ``postings``: merge by Adzuna id, then by fingerprint.
 

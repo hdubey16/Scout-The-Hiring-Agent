@@ -14,13 +14,12 @@ from typing import Any
 
 def emit(message: str, **data: Any) -> None:
     """Send one human-readable progress message (plus optional structured data)."""
-    try:
-        from langgraph.config import get_stream_writer
+    from langgraph.config import get_stream_writer
 
-        writer = get_stream_writer()
-    except Exception:  # not inside a graph run
-        return
     try:
-        writer({"kind": "progress", "message": message, **data})
-    except Exception:
+        writer = get_stream_writer()
+    # No graph stream here. RuntimeError: outside any runnable (CLI, unit tests);
+    # KeyError('__pregel_runtime'): inside a runnable but not a graph (tool invoked directly).
+    except (RuntimeError, KeyError):
         return
+    writer({"kind": "progress", "message": message, **data})

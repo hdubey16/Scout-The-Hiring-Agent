@@ -82,7 +82,8 @@ def build_graph(
     g.add_node("collect_postings", collect_postings)
     g.add_node("broaden", broaden)
     g.add_node("compute_stats", compute_stats)
-    g.add_node("analyze_batch", analyze_batch)
+    # Takes its private Send payload (BatchInput), which add_node's type hints can't express.
+    g.add_node("analyze_batch", analyze_batch)  # type: ignore[arg-type]
     g.add_node("merge_skills", merge_skills)
     g.add_node("assess_outlook", assess_outlook)
     g.add_node("write_brief", write_brief)

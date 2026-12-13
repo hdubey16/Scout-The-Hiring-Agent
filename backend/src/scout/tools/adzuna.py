@@ -30,7 +30,7 @@ import httpx
 from langchain_core.messages import ToolMessage
 from langchain_core.tools import tool
 from langgraph.prebuilt import InjectedState
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, ValidationError, field_validator
 from tenacity import (
     RetryCallState,
     Retrying,
@@ -358,11 +358,13 @@ def search_jobs(
         return f"ERROR {label}: {exc}. Continue with other queries or stop.", artifact
 
     postings = []
+    skipped = 0
     for raw in data.get("results", []) or []:
         try:
             postings.append(normalise(raw, source_query=what))
-        except Exception:  # one malformed record must not sink the page
-            continue
+        except (ValidationError, TypeError, AttributeError, ValueError):
+            skipped += 1  # one malformed record must not sink the page; counted and reported
+    artifact["skipped"] = skipped
     seen = _seen_ids(state or {})
     new = sum(1 for p in postings if p.id not in seen)
     artifact["count"] = data.get("count")
@@ -371,6 +373,7 @@ def search_jobs(
     summary = (
         f"OK {label}: market total={data.get('count', 'n/a')}, "
         f"results on page={len(postings)}, new={new}, {more}."
+        + (f" Skipped {skipped} malformed records." if skipped else "")
     )
     emit(
         f"Fetched page {page} for '{what}': {len(postings)} results, {new} new",

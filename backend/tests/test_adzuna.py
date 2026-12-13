@@ -171,3 +171,19 @@ def test_redirect_url_drops_tracking_params_with_app_id():
         "redirect_url": "https://www.adzuna.in/details/1?utm_medium=api&utm_source=abc123&x=1"
     }
     assert adzuna.normalise(raw, "q").url == "https://www.adzuna.in/details/1?x=1"
+
+
+def test_malformed_records_are_counted_not_silently_dropped(monkeypatch):
+    bad = {
+        "id": "x",
+        "title": None,
+        "created": "not-a-date",
+        "salary_min": "abc",
+        "company": "oops",
+    }
+    _install(
+        monkeypatch, lambda r, n: httpx.Response(200, json={"count": 2, "results": [RAW, bad]})
+    )
+    content, artifact = _call()
+    assert len(artifact["postings"]) == 1 and artifact["skipped"] == 1
+    assert "Skipped 1 malformed" in content

@@ -169,6 +169,11 @@ def collect_postings(state: AgentState) -> dict[str, Any]:
         q = art.get("query", {})
         if art.get("error"):
             errors.append(f"search_jobs {q.get('what')!r} p{q.get('page')}: {art['error']}")
+        if art.get("skipped"):
+            errors.append(
+                f"search_jobs {q.get('what')!r} p{q.get('page')}: skipped {art['skipped']} "
+                "malformed records"
+            )
         rows = [Posting.model_validate(p) for p in art.get("postings", [])]
         fetched += len(rows)
         new += rows

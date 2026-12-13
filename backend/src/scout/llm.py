@@ -12,7 +12,7 @@ from __future__ import annotations
 import os
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
-from typing import Generic, Literal, TypeVar
+from typing import Any, Generic, Literal, TypeVar, cast
 
 from langchain_core.exceptions import ModelRateLimitError
 from langchain_core.language_models import BaseChatModel
@@ -153,7 +153,8 @@ class StructuredResult(Generic[T]):  # noqa: UP046 - explicit Generic reads clea
 def _attempt(model: BaseChatModel, schema: type[T], messages: list[BaseMessage]) -> T:
     """One structured call. Raises ValueError with a readable reason on failure."""
     runnable = model.with_structured_output(schema, method="function_calling", include_raw=True)
-    out = runnable.invoke(messages)
+    # include_raw=True always returns {'raw', 'parsed', 'parsing_error'} (typed as a union).
+    out = cast(dict[str, Any], runnable.invoke(messages))
     if out.get("parsing_error") is not None:
         raise ValueError(str(out["parsing_error"]))
     parsed = out.get("parsed")
