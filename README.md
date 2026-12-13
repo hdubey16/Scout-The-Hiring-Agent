@@ -20,6 +20,9 @@ synthetic. The real-API sample briefs are in `samples/`.
 
 **Example brief:** see [`samples/`](samples/) for two full briefs generated with the real APIs
 (each with `brief.md`, `brief.json`, `postings.csv`, `questions.json` and `run_log.txt`).
+They were generated with the earlier LLM provider (Sarvam), before the switch to Gemini and
+before the `skills.csv` / annualised-pay export existed; regenerate them with
+`python backend/scripts/generate_samples.py` once the Gemini quota allows.
 
 Excerpt from the real Bangalore sample (generated, not hand-written):
 
@@ -109,7 +112,7 @@ and checks the LLM's output.
 | `merge_skills` | small | Alias map, then validated LLM synonym merges, then **unique postings per skill**. Excludes postings the LLM flags as off-role and recomputes stats. |
 | `assess_outlook` | no | Deterministic Favourable / Competitive / Hard-to-fill rule. |
 | `write_brief` | yes | The LLM sees only computed facts. Python validates every number, recomputes confidence, and fills the outlook label, salary band, evidence ids and run notes. |
-| `render_markdown` | no | Writes `brief.md`, `brief.json` and `postings.csv` to `backend/outputs/<thread_id>/`. |
+| `render_markdown` | no | Writes `brief.md`, `brief.json`, `postings.csv` (with each posting's detected pay period and annual value) and `skills.csv` (canonical skills per posting) to `backend/outputs/<thread_id>/`. |
 | `save_preferences` | no | Writes currency and last location to the Store under `("preferences", user_id)`. |
 
 ### State (`backend/src/scout/state.py`)
@@ -135,6 +138,7 @@ and checks the LLM's output.
 | `stats` | `MarketStats` | Deterministic statistics |
 | `batch_results` | `list[BatchSkills]`, `operator.add` | Parallel per-batch extraction results |
 | `skills` | `list[SkillCount]` | Canonical skills, unique postings each, top 20 |
+| `posting_skills` | `dict[str, list[str]]` | Canonical skills per relevant posting (exported as `skills.csv`) |
 | `outlook_signals` | `OutlookSignals` | Outlook inputs, the rules that fired, label and reason |
 | `brief` / `brief_markdown` / `output_dir` | | Final outputs |
 | `assumptions` / `errors` | `list[str]`, `operator.add` | Everything assumed or that went wrong (shown in run notes) |
@@ -175,11 +179,11 @@ cd frontend && npm run dev                                    # open http://loca
 # Web app, production build served by FastAPI as one service
 cd frontend && npm run build && cd .. && uvicorn api.main:app --app-dir backend --port 8000
 
-# Samples and tests
+# Samples, checks and tests
 python backend/scripts/generate_samples.py                    # regenerate samples (real APIs)
-pytest -q && ruff check . && ruff format --check .            # backend: 98 tests
-cd frontend && npm test && npm run typecheck                  # frontend unit tests (Vitest)
-cd frontend && npm run build && npx playwright test           # e2e + screenshots (both themes)
+python backend/scripts/verify_brief.py samples/*/             # recompute each brief's numbers
+make check     # format, lint, types, dead code, all unit tests, history secret scan, verify
+make e2e       # build the frontend, then Playwright end-to-end (both themes)
 ```
 
 Missing or bad keys produce a one-line `Configuration error: ...` and exit code 2, never a
@@ -257,7 +261,9 @@ evidence describes a different market from the one requested, so it can never be
    `with_structured_output(schema, method="function_calling", include_raw=True)`. With
    `include_raw`, a validation failure comes back as data, not an exception, so the helper can
    feed the error back to the model (2 retries), then try the fallback model, then return
-   `None` so the node degrades gracefully. Free text is never regex-parsed into structure. The
+   `None` so the node degrades gracefully. A rate-limit / quota error is not retried on the
+   same model (that only burns time and quota); it goes straight to the fallback model.
+   Free text is never regex-parsed into structure. The
    validator only checks numbers inside prose the LLM wrote for humans.
 5. **`.with_fallbacks()` only on the fetch agent.** It catches provider *exceptions* (outage,
    429) and replays the same input on the fallback model. Structured calls use the manual loop
@@ -273,6 +279,12 @@ evidence describes a different market from the one requested, so it can never be
    skill, with disclosed pay, from the named employer, or the most recent).
 
 ### Deviations from the build prompt (and why)
+
+- **oxlint instead of ESLint:** `typescript-eslint` supports TypeScript up to 6.0 and this
+  project uses TypeScript 7, so the frontend is linted with oxlint (no-unused-vars, React
+  hooks, no-console) plus strict `tsc`, `knip` for dead code and Prettier.
+- **detect-secrets instead of gitleaks:** gitleaks needs a system install; detect-secrets (a pip
+  dev tool) scans a dump of every commit's diff (`backend/scripts/scan_secrets.sh`).
 
 - **A third dedupe key.** In a real Texas run, one employer posted an identical ad in 12
   cities, which inflated skill and salary counts (64 "postings" were 43 distinct ads). Same
@@ -378,6 +390,16 @@ palette, these failed 4.5:1 against the raised surface and were darkened slightl
 caught), `--teal` #0F766E → #0F6B64, `--favourable` #2B8A3E → #24732F, `--competitive` #D9480F
 → #B83E0C, `--hard` #C92A2A → #B52525.
 
+## Verifying the numbers
+
+`backend/scripts/verify_brief.py` re-derives a brief's statistics from its exported files with
+its own small standard-library code (it imports nothing from the app): relevant count, pay
+disclosure share, predicted salaries excluded, 1.5×IQR outliers, median / p25 / p75, top
+employers and per-posting skill counts. It then checks that every number in the summary,
+insights and recommendations is among the recomputed values. A test runs it on a fresh run
+with zero skips; on the two older samples it reports SKIP for the pay quartiles and skill
+counts, because those exports predate `skills.csv` and the annualised-pay column.
+
 ## Known limitations
 
 - **Truncated descriptions:** Adzuna returns about 500 characters per posting, so skill
@@ -393,6 +415,8 @@ caught), `--teal` #0F766E → #0F6B64, `--favourable` #2B8A3E → #24732F, `--co
   requested currency is noted, never converted with an invented rate.
 - **LLM canonicalisation** can occasionally mis-merge skills. Merges are limited to strings
   already in the list, and the alias map handles the common cases deterministically.
+- **Gemini free tier:** about 20 requests a day per model. One full run uses roughly 10–12, so
+  enable billing (or set a fallback model) before relying on it for demos.
 - The relevance filter is title-based. Unusual titles can be missed, and the LLM's
   `is_relevant` flag catches only the opposite error (false positives).
 
