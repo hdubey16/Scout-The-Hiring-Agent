@@ -28,17 +28,19 @@ context small even with hundreds of postings.
 
 The agent can pause in two places. The first is clarification: if the role or location is
 ambiguous ("Engineer, Texas"), `intake` writes 1–3 targeted questions and the next node,
-`clarify`, calls `interrupt()`. The run is checkpointed and the CLI or Streamlit shows the
-questions. `Command(resume=answers)` on the same `thread_id` continues it. The second, optional
-pause is plan approval, which lets a user edit the search before any API calls.
+`clarify`, calls `interrupt()`. The run is checkpointed. In the web app the clarify node glows
+on the live graph map and a question card slides in; in the CLI the questions are printed.
+`Command(resume=answers)` on the same `thread_id` continues it. The second, optional pause is
+plan approval, which lets a user edit the search before any API calls.
 
 One caveat shaped the design. When a run resumes, LangGraph re-executes the interrupted node
 from its first line. If question generation and `interrupt()` lived in the same node, the LLM
 would be called twice and might ask different questions. So `intake` thinks and `clarify` only
 pauses. Vague answers ("idk") get one more round; after two rounds the agent proceeds with the
 most common interpretation and records that as an assumption in the brief. I used a SQLite
-checkpointer, so a paused CLI run can be resumed after a restart with `--thread-id`, and
-Streamlit reruns land on the same thread.
+checkpointer, so a paused run survives a restart: the CLI resumes it with `--thread-id`, and
+the web app rebuilds the page from a snapshot of the checkpoint after a refresh, even if the
+server itself restarted.
 
 ## Failure modes
 

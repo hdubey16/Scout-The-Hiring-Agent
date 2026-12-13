@@ -130,3 +130,11 @@ def test_new_request_on_used_thread_is_refused(monkeypatch, capsys):
     assert cli.main(["Data Analyst, Bangalore", "--thread-id", "reuse"]) == 0
     assert cli.main(["Engineer, Texas", "--thread-id", "reuse"]) == 2
     assert "already has a run" in capsys.readouterr().err
+
+
+def test_placeholder_llm_key_is_reported_as_missing(monkeypatch, capsys):
+    llm.set_model_factory(None)
+    monkeypatch.setenv("LLM_PROVIDER", "sarvam")
+    monkeypatch.setenv("SARVAM_API_KEY", "your-sarvam-key")
+    assert cli.main(["Data Analyst, Bangalore"]) == 2
+    assert "SARVAM_API_KEY is not set" in capsys.readouterr().err

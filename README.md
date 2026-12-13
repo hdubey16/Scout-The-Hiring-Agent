@@ -6,6 +6,17 @@ hiring, what they pay, which skills employers want most, and how hard the role w
 If the request is ambiguous, it pauses to ask 1–3 questions. It fetches live postings from the
 Adzuna API through a tool the model drives, computes every statistic in plain Python, and has an
 LLM write the prose under a validator that rejects any number it cannot trace back to the data.
+A React web app ("Scout") shows the agent working live: the LangGraph graph drawn as a route
+map, a streaming mission log, the clarification pause, and the finished brief as a dossier.
+
+| Light: "Survey" | Dark: "Night Ops" |
+|---|---|
+| ![Brief, light](docs/screenshots/brief-light.png) | ![Brief, dark](docs/screenshots/brief-dark.png) |
+| ![Clarify pause, light](docs/screenshots/clarify-light.png) | ![Mission view, dark](docs/screenshots/plan-dark.png) |
+
+All screens in both themes: [`docs/screenshots/`](docs/screenshots/). They were captured by
+Playwright against the demo server (fake LLM + fake postings), so the numbers in them are
+synthetic. The real-API sample briefs are in `backend/samples/`.
 
 **Example brief:** see [`backend/samples/`](backend/samples/) for two full briefs generated with the real APIs
 (each with `brief.md`, `brief.json`, `postings.csv`, `questions.json` and `run_log.txt`).
@@ -43,7 +54,9 @@ graph TD;
   intake -. "unclear and rounds < 2" .-> clarify
   intake -. "clear, or cap reached" .-> plan_search
   clarify -- "interrupt() / Command(resume)" --> intake
-  plan_search --> fetch_agent
+  plan_search -. "plan_approval" .-> approve_plan
+  approve_plan -- "interrupt()" --> fetch_agent
+  plan_search -. "no approval asked" .-> fetch_agent
   fetch_agent -. "tool calls" .-> tools["tools (ToolNode: search_jobs)"]
   tools --> fetch_agent
   fetch_agent -. "no tool calls" .-> collect_postings
@@ -55,9 +68,21 @@ graph TD;
   merge_skills --> assess_outlook --> write_brief --> render_markdown --> save_preferences --> END([end])
 ```
 
-With `PLAN_APPROVAL=1` (or `--approve-plan`), an `approve_plan` pause sits between
-`plan_search` and `fetch_agent`. [`docs/graph.md`](docs/graph.md) holds both diagrams,
-generated from the compiled graph with `get_graph().draw_mermaid()`.
+Plan approval is chosen per run (`plan_approval` in the input state; `--approve-plan`, the
+web toggle, or `PLAN_APPROVAL=1`), and a conditional edge decides whether to pause.
+[`docs/graph.md`](docs/graph.md) holds the diagram generated from the compiled graph with
+`get_graph().draw_mermaid()`.
+
+**Web layer:** `backend/api/` wraps the compiled graph in FastAPI. It never re-implements graph
+logic. A run executes as a background `graph.astream(stream_mode=["updates", "custom",
+"tasks"])` task. One adapter (`api/events.py`) turns those chunks into Server-Sent Events,
+and the React app in `frontend/` renders them.
+
+```
+Browser (React)  --POST /api/runs-->  FastAPI  --astream-->  LangGraph (+ SQLite checkpointer)
+     ^                                  |  events.py: tasks/updates/custom -> SSE events
+     +------ GET /api/runs/{id}/events (SSE, Last-Event-ID) <----+
+```
 
 **The division of labour:** the LLM handles language (reading the request, writing questions,
 choosing searches, reading skills out of text, spotting synonyms, writing prose). Python
@@ -131,16 +156,33 @@ cp .env.example .env                                     # then fill in the keys
   `ADZUNA_APP_ID` and `ADZUNA_APP_KEY`.
 - Check the model works: `python backend/scripts/smoke_llm.py` (plain prompt, tool call, structured output).
 
+Node.js 20.19+ (or 22.12+) is needed for the web app: `cd frontend && npm ci`.
+
 ## How to run
 
 ```bash
+# CLI
 python -m scout.cli "Data Analyst, Bangalore"                 # interactive
 python -m scout.cli "Engineer, Texas" --non-interactive "Software engineer|Whole state"
 python -m scout.cli "Data Analyst, Pune" --approve-plan --user-id alice --currency USD
 python -m scout.cli --thread-id <id>                          # resume a paused run after a restart
-streamlit run frontend/app.py                                          # web UI
-python backend/scripts/generate_samples.py                            # regenerate samples/ (real APIs)
-pytest -q && ruff check . && ruff format --check .            # tests and lint
+
+# Web app, dev mode (two terminals): API on :8000, Vite on :5173 (proxies /api)
+uvicorn api.main:app --app-dir backend --reload --port 8000
+cd frontend && npm run dev                                    # open http://localhost:5173
+
+# Web app, production build served by FastAPI as one service
+cd frontend && npm run build && cd .. && uvicorn api.main:app --app-dir backend --port 8000
+docker build -t scout . && docker run -p 8000:8000 --env-file .env scout
+
+# Demo without keys or API calls (fake LLM + fake postings; used by Playwright)
+cd frontend && npm run build && cd .. && python backend/scripts/e2e_server.py --port 8765
+
+# Samples and tests
+python backend/scripts/generate_samples.py                    # regenerate samples (real APIs)
+pytest -q && ruff check . && ruff format --check .            # backend: 98 tests
+cd frontend && npm test && npm run typecheck                  # frontend unit tests (Vitest)
+cd frontend && npm run build && npx playwright test           # e2e + screenshots (both themes)
 ```
 
 Missing or bad keys produce a one-line `Configuration error: ...` and exit code 2, never a
@@ -160,7 +202,9 @@ stack trace.
 | `MAX_TOOL_CALLS_PER_ROUND` / `MAX_PAGES_PER_VARIANT` | `12` / `5` | API budget per fetch round and per query. The samples were generated with `4` / `2` for a 25-call/day key |
 | `MIN_RELEVANT` | `30` | Relevant postings needed before broadening stops |
 | `BATCH_SIZE` | `50` | Postings per skill-extraction batch |
-| `PLAN_APPROVAL` | `0` | `1` adds the plan-approval pause |
+| `PLAN_APPROVAL` | `0` | `1` makes the CLI pause for plan approval by default |
+| `SCOUT_STATE_DIR` / `SCOUT_OUTPUT_DIR` | `backend/.scout`, `backend/outputs` | Checkpoints and Store / brief files |
+| `SCOUT_FRONTEND_DIST` | `frontend/dist` | Built React app that FastAPI serves |
 
 Fixed thresholds live in [`backend/src/scout/config.py`](backend/src/scout/config.py): 12 tool calls per
 round, 5 pages per query, 2 clarification rounds, 3 fetch rounds, salary period bands per
@@ -210,7 +254,7 @@ evidence describes a different market from the one requested, so it can never be
 3. **A separate clarify node.** LangGraph re-executes a node from the top on resume, so an LLM
    call before `interrupt()` in the same node would run twice. `intake` thinks and `clarify`
    only pauses. A SQLite checkpointer makes `--thread-id` resume work after a process restart
-   and keeps Streamlit reruns on the same thread.
+   and lets the web app restore a run after a page refresh or server restart.
 4. **Structured output.** Every LLM output goes through `llm.structured_call`:
    `with_structured_output(schema, method="function_calling", include_raw=True)`. With
    `include_raw`, a validation failure comes back as data, not an exception, so the helper can
@@ -263,8 +307,78 @@ evidence describes a different market from the one requested, so it can never be
   because the built-in fakes don't implement `bind_tools`, which both structured output and
   the tool loop need. It answers according to which schema is bound, and it goes through
   LangChain's real `PydanticToolsParser` path.
-- The Streamlit expander shows the Mermaid source. Streamlit has no native Mermaid renderer,
-  and fetching a PNG would need a network call to mermaid.ink.
+- **Plan approval is a state flag + conditional edge** rather than being chosen when the graph
+  is built, so one compiled graph serves all web requests and resumes correctly after a restart.
+- **The API streams with `tasks` as well as `updates` and `custom`.** `tasks` gives node start
+  and end (so the map can pulse the active node and show durations); `updates` carries
+  counters and interrupts; `custom` carries progress messages.
+- **SSE streams close on pause** (see Stream protocol). Holding a connection open while a
+  person thinks wastes a socket, and Starlette's test client can't consume endless streams.
+- **The web API uses the async SQLite checkpointer but the sync SQLite Store.** The nodes are
+  sync and call the Store from worker threads, where the async store's transactions clash
+  ("cannot start a transaction within a transaction"). Web runs use their own checkpoint
+  file (`checkpoints-async.sqlite`), so CLI and web threads are separate.
+- **Frontend API types are hand-written** in one file (`src/api/types.ts`). The routes return
+  plain dicts, so OpenAPI has no response schemas to generate from. The Playwright test
+  checks the types against the real server.
+- **shadcn/ui components are written by hand** on Radix primitives (shadcn is copy-in code,
+  not a dependency), styled only with the design tokens.
+- **No Streamlit:** the earlier Streamlit UI was replaced by the React app, as the updated
+  brief requires.
+
+## Web app
+
+### API (`backend/api/main.py`)
+
+| Method & path | Purpose |
+|---|---|
+| `POST /api/runs` | `{request, seniority?, work_mode?, currency?, plan_approval, user_id}` → `{thread_id}`. Starts a background run. 503 with a readable message if keys are missing |
+| `GET /api/runs/{id}/events` | Server-Sent Events. Supports `Last-Event-ID` (or `?after=N`) to replay missed events |
+| `POST /api/runs/{id}/resume` | `{answers: [...]}` for clarify, `{approve: true}` or `{plan: {...}}` for plan approval. 409 if the run isn't paused, 422 for invalid edits |
+| `POST /api/runs/{id}/retry` · `/cancel` | Continue a failed run from its last checkpoint · stop a running one |
+| `GET /api/runs/{id}` | Snapshot from the checkpointer: status, pending pause, counters, visited nodes, Q&A, brief, relevant postings |
+| `GET /api/runs/{id}/brief.json` · `.md` · `.csv` | Downloads |
+| `GET /api/graph` | Compiled graph nodes and edges (with a `conditional` flag) for React Flow |
+| `GET /api/health` | Whether the LLM and Adzuna keys are configured (never the keys) |
+
+**Events** (JSON in each SSE `data` field, with an increasing `id` and a server timestamp):
+`node_start`, `node_end` (plain-language summary and duration), `progress` (emitted inside
+nodes and the tool via LangGraph's stream writer: pages fetched, broadening, batches, skill
+merge), `counters`, `interrupt` (`{pause: {type: "clarify" | "approve_plan", ...}}`),
+`brief_ready`, `error` (with a `recoverable` flag), and `done`.
+
+**Stream protocol:** each SSE stream covers one leg of a run and closes when the run pauses,
+finishes or fails. After the user answers, the browser opens a new stream from its last event
+id. A per-run in-memory buffer replays anything missed. After a server restart the buffer is
+gone, but the snapshot endpoint rebuilds status, the pending question and the brief from the
+SQLite checkpoint, and resume still works on the same `thread_id` (tested).
+
+### Frontend (`frontend/`)
+
+React 19 + TypeScript (strict) + Vite, Tailwind v4 with CSS-variable tokens, Radix primitives
+in shadcn-style components, Framer Motion, React Flow + dagre, Recharts and TanStack Query.
+
+- **Live graph map:** `/api/graph` laid out top to bottom. The active node pulses, finished
+  nodes get a check, travelled edges draw in, conditional edges are dashed, loop-backs arc to
+  the side, "retry 1/2" and "round 1/2" badges show loop counts, and chips show parallel
+  `Send` batches filling. On phones it becomes a horizontal stepper.
+- **One SSE hook** (`src/api/useRunStream.ts`) and a pure reducer (`src/api/runReducer.ts`)
+  handle snapshot restore, replay, de-duplication by event id, and reconnect with backoff.
+- **Dossier:** outlook stamp, thin-evidence banner, KPI tiles with `n = …`, charts with a
+  "View data" table toggle, insight cards with confidence pills (shape + text, never colour
+  alone) and an evidence drawer, recommendations with "Copy JD opener", run notes, a
+  searchable postings table, downloads, and a print stylesheet (A4, light theme).
+- **Themes:** System / Light / Dark. An inline script in `index.html` sets the theme before
+  first paint (no flash); the choice persists in `localStorage` behind try/catch.
+- **Checked:** WCAG AA for every token pair (`src/tests/contrast.test.ts` parses
+  `tokens.css`); Lighthouse accessibility 100 and performance 99–100 on the home and brief
+  pages in both themes (demo data); no clipping or overflow at 375 / 768 / 1280 / 1920 px.
+
+**Colour token changes (for AA):** the spec's dark palette passes as given. In the light
+palette, these failed 4.5:1 against the raised surface and were darkened slightly:
+`--signal` #C2410C → #A8380A (it also needed margin over the contour pattern, which Lighthouse
+caught), `--teal` #0F766E → #0F6B64, `--favourable` #2B8A3E → #24732F, `--competitive` #D9480F
+→ #B83E0C, `--hard` #C92A2A → #B52525.
 
 ## Known limitations
 
@@ -284,22 +398,39 @@ evidence describes a different market from the one requested, so it can never be
 - The relevance filter is title-based. Unusual titles can be missed, and the LLM's
   `is_relevant` flag catches only the opposite error (false positives).
 
-## Deployment (Streamlit Community Cloud)
+## Deployment (one Docker service)
 
-1. Push the repo to GitHub (`.env`, `backend/.scout/`, `backend/.cache/` and `backend/outputs/` are git-ignored).
-2. In Streamlit Cloud, choose **New app**, point it at `frontend/app.py`, and pick Python 3.12.
-3. Under **Settings → Secrets**, add the same keys as `.env` (TOML format, e.g.
-   `SARVAM_API_KEY = "..."`). `frontend/app.py` copies `st.secrets` into the environment before
-   importing the agent.
-4. Cloud storage is ephemeral: the SQLite checkpoint and cache survive reruns within a session
-   container, but not redeploys.
+The `Dockerfile` is multi-stage: Node builds `frontend/dist`, then a slim Python image installs
+the backend and runs `uvicorn api.main:app`, which serves the API and the React app on one
+port. Keys are runtime environment variables, never baked in.
+
+- **Render:** New → Web Service → this repo → Runtime "Docker". Add `SARVAM_API_KEY`,
+  `ADZUNA_APP_ID` and `ADZUNA_APP_KEY` as environment variables. Render sets `PORT`.
+- **Railway:** New project → Deploy from repo (the Dockerfile is detected) → Variables → add
+  the keys.
+- **Hugging Face Spaces:** create a Docker Space, push the repo, add the keys under Settings →
+  Secrets, and set `app_port: 8000` in the Space's README metadata.
+
+Storage on these platforms is ephemeral: checkpoints, cache and briefs survive process
+restarts but not redeploys. Use a persistent disk or volume mounted at `SCOUT_STATE_DIR` if
+paused runs must survive a redeploy.
+
+**Deploy link:** not deployed yet (this needs your hosting account and keys). Add it here once
+it's live.
 
 ## Repository map
 
 ```
-frontend/
-  app.py                     Streamlit UI (imports the agent package directly)
+frontend/                    React + TS + Vite web app ("Scout")
+  index.html                 includes the no-flash theme script
+  src/theme/                 tokens.css, ThemeProvider, ThemeToggle
+  src/api/                   typed client, SSE hook, run reducer
+  src/components/            GraphMap, MissionLog, ClarifyCard, PlanEditor, OutlookStamp, Dossier, ...
+  src/pages/                 Home, Run (mission view + dossier)
+  src/tests/                 Vitest: theme, components, reducer, contrast
+  e2e/                       Playwright: end-to-end + screenshots
 backend/
+  api/                       FastAPI: main.py (routes), runs.py (run manager), events.py (SSE adapter)
   pyproject.toml             the `scout` package (installed with pip install -e ./backend)
   src/scout/config.py        every threshold
   src/scout/llm.py           provider factory + validated structured calls
@@ -315,11 +446,13 @@ backend/
   src/scout/render.py        Markdown / JSON / CSV
   src/scout/memory.py        LangGraph Store helpers
   src/scout/cli.py           command-line interface
-  scripts/                   smoke_llm.py, generate_samples.py
+  scripts/                   smoke_llm.py, generate_samples.py, e2e_server.py (demo/e2e)
   data/skill_aliases.json    hand-written skill alias map
   samples/                   the two real-API sample briefs
-  tests/                     unit, graph, integration and Streamlit tests
-docs/graph.md                generated graph diagrams
-requirements.txt             pinned dependencies (root, for Streamlit Cloud)
+  tests/                     unit, graph, integration and API tests
+docs/graph.md                generated graph diagram
+docs/screenshots/            every screen, light and dark
+Dockerfile                   multi-stage: build web, serve via FastAPI
+requirements.txt             pinned Python dependencies
 .env / .env.example          configuration (root; .env is git-ignored)
 ```

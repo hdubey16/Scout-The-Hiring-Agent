@@ -45,7 +45,7 @@ def _build(provider: str, model: str, purpose: str) -> BaseChatModel:
 
     if provider == "sarvam":
         key = os.getenv("SARVAM_API_KEY", "").strip()
-        if not key:
+        if not key or key.startswith("your-"):  # empty or the .env.example placeholder
             raise LLMConfigError("SARVAM_API_KEY is not set. Add it to .env (see .env.example).")
         if os.getenv("SARVAM_CLIENT", "sarvam_native") == "sarvam_openai":
             # Documented fallback path: Sarvam's OpenAI-compatible endpoint.
