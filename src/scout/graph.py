@@ -23,6 +23,13 @@ from langgraph.store.memory import InMemoryStore
 from pydantic import BaseModel
 
 from scout import config, memory, schemas
+from scout.nodes.analyze import (
+    analyze_batch,
+    assess_outlook,
+    compute_stats,
+    fan_out_batches,
+    merge_skills,
+)
 from scout.nodes.fetch import broaden, collect_postings, fetch_agent
 from scout.nodes.intake import clarify, intake
 from scout.nodes.plan import approve_plan, plan_search
@@ -79,6 +86,10 @@ def build_graph(
     g.add_node("tools", ToolNode([search_jobs]))
     g.add_node("collect_postings", collect_postings)
     g.add_node("broaden", broaden)
+    g.add_node("compute_stats", compute_stats)
+    g.add_node("analyze_batch", analyze_batch)
+    g.add_node("merge_skills", merge_skills)
+    g.add_node("assess_outlook", assess_outlook)
     g.add_node("finalize", finalize_placeholder)
 
     g.add_edge(START, "intake")
@@ -100,9 +111,14 @@ def build_graph(
     g.add_conditional_edges(
         "collect_postings",
         route_after_fetch,
-        {"broaden": "broaden", "compute_stats": "finalize"},
+        {"broaden": "broaden", "compute_stats": "compute_stats"},
     )
     g.add_edge("broaden", "fetch_agent")
+    # Map-reduce: Send one analyze_batch task per batch; merge once all finish.
+    g.add_conditional_edges("compute_stats", fan_out_batches, ["analyze_batch", "merge_skills"])
+    g.add_edge("analyze_batch", "merge_skills")
+    g.add_edge("merge_skills", "assess_outlook")
+    g.add_edge("assess_outlook", "finalize")
     g.add_edge("finalize", END)
 
     return g.compile(

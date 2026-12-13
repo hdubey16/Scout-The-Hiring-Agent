@@ -155,3 +155,4 @@ class BatchInput(TypedDict):
 
     batch_index: int
     batch: list[dict[str, str]]
+    role: str

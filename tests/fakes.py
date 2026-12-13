@@ -86,7 +86,8 @@ def default_responders(
     country: str = "in",
     variants: list[str] | None = None,
     intake: Responder | None = None,
-    pages: int = 1,
+    pages: int = 5,
+    target: int = 150,
 ) -> dict[str, Any]:
     variants = variants or [role]
 
@@ -108,6 +109,7 @@ def default_responders(
             "where": location,
             "country": country,
             "rationale": "test plan",
+            "target_postings": target,
         }
 
     def agent(m):
