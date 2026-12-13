@@ -162,7 +162,7 @@ def get_json(url: str, params: dict[str, Any]) -> dict:
     if cached is not None:
         return cached
     if config.env_bool("ADZUNA_CACHE_ONLY", False):
-        # Demo/rehearsal mode: never spend a rate-limited call.
+        # Cache-only mode (rehearsals): never spend a rate-limited call; misses are real errors.
         raise AdzunaError("cache-only mode (ADZUNA_CACHE_ONLY=1) and no cached response")
     retrying = Retrying(
         retry=retry_if_exception_type(

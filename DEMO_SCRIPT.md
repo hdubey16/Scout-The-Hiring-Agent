@@ -6,8 +6,6 @@
 - Run "Engineer, Texas" once beforehand so its Adzuna responses are cached, then set
   `ADZUNA_CACHE_ONLY=1`. The live demo then can't be spoiled by a slow network or the
   25-calls-a-day limit.
-- No keys at all? `python backend/scripts/e2e_server.py --port 8000` runs the same UI with a
-  fake LLM and fake postings (say so if you use it).
 - Open http://localhost:8000 in light mode, with the editor open beside it.
 
 ---

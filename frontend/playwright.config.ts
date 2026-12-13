@@ -15,7 +15,7 @@ export default defineConfig({
     viewport: { width: 1280, height: 900 },
   },
   webServer: {
-    command: "../.venv/bin/python ../backend/scripts/e2e_server.py --port 8765 --delay 0.15",
+    command: "../.venv/bin/python ../backend/tests/e2e_server.py --port 8765 --delay 0.15",
     url: "http://127.0.0.1:8765/api/health",
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,

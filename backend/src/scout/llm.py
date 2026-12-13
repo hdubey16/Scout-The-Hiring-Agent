@@ -33,7 +33,7 @@ _factory_override: ModelFactory | None = None
 
 
 def set_model_factory(factory: ModelFactory | None) -> None:
-    """Install (or clear, with None) a model factory. Used by tests and demos."""
+    """Install (or clear, with None) a model factory. Used only by the test suite."""
     global _factory_override
     _factory_override = factory
 
@@ -131,7 +131,7 @@ def get_fallback_model(purpose: Purpose) -> BaseChatModel | None:
 def model_label() -> str:
     """Human-readable model name for run notes."""
     if _factory_override is not None:
-        return "fake-test-model"
+        return "test-model (injected by the test suite)"
     label = f"{os.getenv('LLM_PROVIDER', DEFAULT_PROVIDER)}:{os.getenv('LLM_MODEL', DEFAULT_MODEL)}"
     fb = os.getenv("LLM_FALLBACK_MODEL", "").strip()
     return f"{label} (fallback {os.getenv('LLM_FALLBACK_PROVIDER')}:{fb})" if fb else label

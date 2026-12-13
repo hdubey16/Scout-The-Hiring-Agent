@@ -1,9 +1,8 @@
-"""Demo / end-to-end server: the real API + built frontend, with a fake LLM and fake Adzuna.
+"""Test server for Playwright: the real API + built frontend, with a fake LLM and fake Adzuna.
 
-Run: python backend/scripts/e2e_server.py --port 8765
-Used by the Playwright tests (frontend/playwright.config.ts) and for UI demos
-without API keys. It spends no API calls. A short delay per model call makes
-the live graph animation visible. Never used in production.
+Started automatically by frontend/playwright.config.ts. It spends no API calls, and a
+short delay per model call makes the live graph animation visible to the tests.
+Lives in tests/ on purpose: the application never imports test fakes.
 """
 
 from __future__ import annotations
@@ -16,7 +15,7 @@ import tempfile
 import time
 from pathlib import Path
 
-BACKEND = Path(__file__).resolve().parents[1]
+BACKEND = Path(__file__).resolve().parents[1]  # backend/
 sys.path[:0] = [str(BACKEND / "src"), str(BACKEND)]
 
 STATE = Path(tempfile.mkdtemp(prefix="scout-e2e-"))

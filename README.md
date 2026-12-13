@@ -175,9 +175,6 @@ cd frontend && npm run dev                                    # open http://loca
 # Web app, production build served by FastAPI as one service
 cd frontend && npm run build && cd .. && uvicorn api.main:app --app-dir backend --port 8000
 
-# Demo without keys or API calls (fake LLM + fake postings; used by Playwright)
-cd frontend && npm run build && cd .. && python backend/scripts/e2e_server.py --port 8765
-
 # Samples and tests
 python backend/scripts/generate_samples.py                    # regenerate samples (real APIs)
 pytest -q && ruff check . && ruff format --check .            # backend: 98 tests
@@ -446,9 +443,9 @@ backend/
   src/scout/render.py        Markdown / JSON / CSV
   src/scout/memory.py        LangGraph Store helpers
   src/scout/cli.py           command-line interface
-  scripts/                   smoke_llm.py, generate_samples.py, e2e_server.py (demo/e2e)
+  scripts/                   smoke_llm.py, generate_samples.py
   data/skill_aliases.json    hand-written skill alias map
-  tests/                     unit, graph, integration and API tests
+  tests/                     unit, graph, integration and API tests; e2e_server.py for Playwright
 samples/                     the two real-API sample runs (brief JSON + Markdown, questions, postings CSV, log)
 docs/graph.md                generated graph diagram
 docs/screenshots/            every screen, light and dark
