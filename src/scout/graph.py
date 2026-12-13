@@ -30,6 +30,7 @@ from scout.nodes.analyze import (
     fan_out_batches,
     merge_skills,
 )
+from scout.nodes.brief import render_markdown, save_preferences, write_brief
 from scout.nodes.fetch import broaden, collect_postings, fetch_agent
 from scout.nodes.intake import clarify, intake
 from scout.nodes.plan import approve_plan, plan_search
@@ -60,11 +61,6 @@ def memory_checkpointer() -> InMemorySaver:
     return InMemorySaver(serde=SERDE)
 
 
-def finalize_placeholder(state: AgentState) -> dict[str, Any]:
-    """Temporary end node for the skeleton milestone."""
-    return {"brief_markdown": f"{state.get('relevant_count', 0)} relevant postings collected."}
-
-
 def build_graph(
     *,
     checkpointer: Any | None = None,
@@ -90,7 +86,9 @@ def build_graph(
     g.add_node("analyze_batch", analyze_batch)
     g.add_node("merge_skills", merge_skills)
     g.add_node("assess_outlook", assess_outlook)
-    g.add_node("finalize", finalize_placeholder)
+    g.add_node("write_brief", write_brief)
+    g.add_node("render_markdown", render_markdown)
+    g.add_node("save_preferences", save_preferences)
 
     g.add_edge(START, "intake")
     # Conditional edge #1: ask the user, or carry on.
@@ -118,8 +116,10 @@ def build_graph(
     g.add_conditional_edges("compute_stats", fan_out_batches, ["analyze_batch", "merge_skills"])
     g.add_edge("analyze_batch", "merge_skills")
     g.add_edge("merge_skills", "assess_outlook")
-    g.add_edge("assess_outlook", "finalize")
-    g.add_edge("finalize", END)
+    g.add_edge("assess_outlook", "write_brief")
+    g.add_edge("write_brief", "render_markdown")
+    g.add_edge("render_markdown", "save_preferences")
+    g.add_edge("save_preferences", END)
 
     return g.compile(
         checkpointer=checkpointer or memory_checkpointer(),
