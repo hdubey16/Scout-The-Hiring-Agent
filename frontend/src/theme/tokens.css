@@ -1,0 +1,41 @@
+/*
+ * Design tokens: the single source of every colour in the app.
+ * Light = "Survey" (printed field report). Dark = "Night Ops" (mission console).
+ * Components never hard-code colours; Tailwind maps these in index.css, and
+ * src/tests/contrast.test.ts parses THIS file to check WCAG AA pairs.
+ */
+:root {
+  --bg: #f6f1e7;
+  --surface: #fffdf8;
+  --surface-2: #efe7d8;
+  --ink: #1c1a17;
+  --muted: #6b645a;
+  --border: #e3dacb;
+  --signal: #b93d0b;
+  --signal-ink: #ffffff;
+  --teal: #0f6b64;
+  --contour: rgb(28 26 23 / 0.06);
+  --favourable: #24732f;
+  --competitive: #b83e0c;
+  --hard: #b52525;
+  --shadow: 0 1px 2px rgb(28 26 23 / 0.04), 0 6px 18px -8px rgb(28 26 23 / 0.12);
+  --glow: none;
+}
+
+.dark {
+  --bg: #0b1020;
+  --surface: #121a2e;
+  --surface-2: #1a2440;
+  --ink: #e8ecf4;
+  --muted: #8b95ab;
+  --border: #22304d;
+  --signal: #ffb547;
+  --signal-ink: #1a1204;
+  --teal: #5eead4;
+  --contour: rgb(94 234 212 / 0.07);
+  --favourable: #69db7c;
+  --competitive: #ffc078;
+  --hard: #ff8787;
+  --shadow: none;
+  --glow: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 0 0 1px rgb(94 234 212 / 0.03);
+}

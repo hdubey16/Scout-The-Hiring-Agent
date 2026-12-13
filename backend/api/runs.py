@@ -15,6 +15,7 @@ import asyncio
 import uuid
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -105,7 +106,8 @@ class RunManager:
 
     # ------------------------------------------------------------------ events
     def _push(self, run: RunRecord, event: dict[str, Any]) -> None:
-        run.events.append({"id": len(run.events) + 1, **event})
+        stamp = datetime.now(UTC).isoformat(timespec="seconds")
+        run.events.append({"id": len(run.events) + 1, "ts": stamp, **event})
         run.changed.set()
 
     async def _drive(self, run: RunRecord, payload: Any) -> None:

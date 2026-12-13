@@ -18,6 +18,7 @@ from typing import Literal
 
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError
@@ -41,6 +42,8 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Talent Market Scout API", lifespan=lifespan)
+# Compresses the built JS/CSS; Starlette skips text/event-stream, so SSE stays live.
+app.add_middleware(GZipMiddleware, minimum_size=1024)
 app.add_middleware(
     CORSMiddleware,  # Vite dev server only; in production the frontend is same-origin
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
