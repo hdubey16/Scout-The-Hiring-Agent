@@ -31,6 +31,17 @@ for (const scheme of ["light", "dark"] as const) {
     await expect(page.getByTestId("dossier")).toContainText("Software Engineer");
     await expect(page.getByText("Questions and answers")).toBeVisible();
     await expect(page.getByTestId("insight").first()).toBeVisible();
+    // Every download link returns the real file for this run.
+    for (const [name, check] of [
+      ["JSON", (t: string) => JSON.parse(t).hiring_outlook.label],
+      ["Markdown", (t: string) => t.startsWith("# Talent Market Brief")],
+      ["CSV", (t: string) => t.split("\n")[0].startsWith("id,title,company")],
+    ] as const) {
+      const href = await page.getByRole("link", { name }).getAttribute("href");
+      const res = await page.request.get(href!);
+      expect(res.status(), name).toBe(200);
+      expect(check(await res.text()), name).toBeTruthy();
+    }
     await page.waitForTimeout(400); // let the stamp animation settle
     await page.screenshot({ path: `${SHOTS}/e2e-brief-${scheme}.png`, fullPage: true });
   });
