@@ -8,6 +8,11 @@ const SHOTS = "../docs/screenshots";
 
 for (const scheme of ["light", "dark"] as const) {
   test(`clarify, resume and brief (${scheme})`, async ({ page }) => {
+    const consoleProblems: string[] = [];
+    page.on("console", (m) => {
+      if (m.type() === "error" || m.type() === "warning") consoleProblems.push(`${m.type()}: ${m.text()}`);
+    });
+    page.on("pageerror", (e) => consoleProblems.push(`pageerror: ${e.message}`));
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto("/");
     await expect(page.locator("html")).toHaveClass(scheme === "dark" ? /dark/ : /^(?!.*dark).*$/);
@@ -44,6 +49,7 @@ for (const scheme of ["light", "dark"] as const) {
     }
     await page.waitForTimeout(400); // let the stamp animation settle
     await page.screenshot({ path: `${SHOTS}/e2e-brief-${scheme}.png`, fullPage: true });
+    expect(consoleProblems, "browser console must be clean").toEqual([]);
   });
 }
 
