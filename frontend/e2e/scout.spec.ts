@@ -6,7 +6,7 @@ import { expect, test } from "@playwright/test";
 
 const SHOTS = "../docs/screenshots";
 
-for (const scheme of ["light", "dark"] as const) {
+for (const scheme of ["light"] as const) {
   test(`clarify, resume and brief (${scheme})`, async ({ page }) => {
     const consoleProblems: string[] = [];
     page.on("console", (m) => {
@@ -15,7 +15,6 @@ for (const scheme of ["light", "dark"] as const) {
     page.on("pageerror", (e) => consoleProblems.push(`pageerror: ${e.message}`));
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto("/");
-    await expect(page.locator("html")).toHaveClass(scheme === "dark" ? /dark/ : /^(?!.*dark).*$/);
 
     await page.getByLabel("Role and location").fill("Engineer, Texas");
     await page.getByRole("button", { name: /Start scouting/ }).click();
@@ -40,7 +39,6 @@ for (const scheme of ["light", "dark"] as const) {
     for (const [name, check] of [
       ["JSON", (t: string) => JSON.parse(t).hiring_outlook.label],
       ["Markdown", (t: string) => t.startsWith("# Talent Market Brief")],
-      ["CSV", (t: string) => t.split("\n")[0].startsWith("id,title,company")],
     ] as const) {
       const href = await page.getByRole("link", { name }).getAttribute("href");
       const res = await page.request.get(href!);

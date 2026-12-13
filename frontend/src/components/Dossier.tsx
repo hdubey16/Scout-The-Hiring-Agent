@@ -1,19 +1,18 @@
 /**
- * The brief as a field dossier: header + stamp, thin-evidence banner, summary,
- * KPI tiles, charts, insight cards (with evidence drawer), recommendations,
- * run notes and actions. Numbers come straight from the validated brief JSON.
+ * The market brief, showing exactly what the assessment asks for: summary,
+ * insights (confidence + postings behind each), recommendations, one hiring
+ * outlook with a reason, run notes, and the brief as JSON and Markdown. A plain
+ * snapshot table shows the three analysed dimensions (demand, pay, skills).
+ * Every number comes straight from the validated brief JSON.
  */
 import * as Collapsible from "@radix-ui/react-collapsible";
-import { AlertTriangle, ChevronDown, Copy, Download, FileSearch, Printer, RotateCcw } from "lucide-react";
+import { AlertTriangle, ChevronDown, Download, RotateCcw } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { toast } from "sonner";
 import { api } from "../api/client";
-import type { Insight, MarketBrief, Posting } from "../api/types";
+import type { Insight, MarketBrief } from "../api/types";
 import { cn, money, pct, shortDate } from "../lib/utils";
-import { EmployersChart, RecencyChart, SalaryChart, SkillsChart } from "./Charts";
 import { ConfidencePill } from "./ConfidencePill";
-import { EvidenceDrawer } from "./EvidenceDrawer";
 import { OutlookStamp } from "./OutlookStamp";
 import { EmptyState } from "./States";
 import { Button, SectionTitle } from "./ui";
@@ -27,46 +26,6 @@ function thinEvidenceReason(b: MarketBrief): string | null {
   if (s.salary && !s.salary.sufficient)
     return `Only ${s.salary.n_disclosed} postings disclose pay, so there is no reliable salary band.`;
   return null;
-}
-
-function buildJdOpener(b: MarketBrief): string {
-  const r = b.recommendations;
-  const band =
-    r.salary_band?.low != null && r.salary_band.high != null
-      ? ` The role pays ${money(r.salary_band.low, r.salary_band.currency)}–${money(r.salary_band.high, r.salary_band.currency)} a year.`
-      : "";
-  const skills = r.lead_skills.length
-    ? ` You'll bring strong ${r.lead_skills.slice(0, 4).join(", ")} skills.`
-    : "";
-  return `We're hiring a ${r.job_title} in ${b.request.location}.${skills}${band}`;
-}
-
-function KpiTile({
-  label,
-  value,
-  sub,
-  n,
-}: {
-  label: string;
-  value: ReactNode;
-  sub?: ReactNode;
-  n?: ReactNode;
-}) {
-  return (
-    <div className="card flex min-w-0 flex-col justify-between p-4">
-      <p className="text-[11px] font-medium uppercase tracking-wide text-muted">{label}</p>
-      <p
-        className={cn(
-          "num mt-2 break-words leading-tight text-ink",
-          typeof value === "string" && value.length > 12 ? "text-lg" : "text-2xl",
-        )}
-      >
-        {value}
-      </p>
-      {sub && <p className="mt-0.5 text-xs text-muted">{sub}</p>}
-      {n != null && <p className="num mt-2 text-[11px] text-muted">n = {n}</p>}
-    </div>
-  );
 }
 
 function NotesSection({
@@ -98,6 +57,17 @@ function NotesSection({
   );
 }
 
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <tr className="border-b border-border/60 last:border-0">
+      <th scope="row" className="py-2 pr-4 text-left font-normal text-muted">
+        {label}
+      </th>
+      <td className="num py-2 text-ink">{children}</td>
+    </tr>
+  );
+}
+
 const CATEGORY: Record<Insight["category"], string> = {
   demand: "Demand",
   compensation: "Pay",
@@ -105,16 +75,7 @@ const CATEGORY: Record<Insight["category"], string> = {
   competition: "Competition",
 };
 
-export function Dossier({
-  brief,
-  postings,
-  threadId,
-}: {
-  brief: MarketBrief;
-  postings: Posting[];
-  threadId: string;
-}) {
-  const [evidence, setEvidence] = useState<Insight | null>(null);
+export function Dossier({ brief, threadId }: { brief: MarketBrief; threadId: string }) {
   const s = brief.stats;
   const sal = s.salary;
   const cur = sal?.currency ?? "USD";
@@ -124,15 +85,6 @@ export function Dossier({
   // An API outage must not be reported as "no jobs found".
   const searchFailed =
     empty && rn.postings_fetched === 0 && rn.errors.some((e) => e.startsWith("search_jobs"));
-
-  async function copyOpener() {
-    try {
-      await navigator.clipboard.writeText(buildJdOpener(brief));
-      toast.success("JD opener copied");
-    } catch {
-      toast.error("Copy failed. Select the text manually.");
-    }
-  }
 
   return (
     <article className="space-y-10" aria-labelledby="brief-title" data-testid="dossier">
@@ -197,56 +149,9 @@ export function Dossier({
         </EmptyState>
       ) : (
         <>
-          <section aria-labelledby="sec-snapshot">
-            <SectionTitle n={2} id="sec-snapshot">
-              Market snapshot
-            </SectionTitle>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
-              <KpiTile
-                label="Relevant postings"
-                value={s.relevant_count}
-                sub={
-                  s.adzuna_total_count != null ? (
-                    <>
-                      of <span className="num">{s.adzuna_total_count.toLocaleString("en-US")}</span>{" "}
-                      market-wide
-                    </>
-                  ) : undefined
-                }
-                n={s.total_unique}
-              />
-              <KpiTile
-                label="Median salary"
-                value={sal?.sufficient ? money(sal.median, cur) : "Insufficient data"}
-                sub={sal?.sufficient ? `annual, ${cur}` : "need 5+ disclosed"}
-                n={sal?.n_disclosed ?? 0}
-              />
-              <KpiTile
-                label="Middle 50%"
-                value={
-                  sal?.sufficient ? `${money(sal.p25, cur)}–${money(sal.p75, cur)}` : "Insufficient data"
-                }
-                n={sal?.n_disclosed ?? 0}
-              />
-              <KpiTile
-                label="Pay disclosure"
-                value={pct(sal?.disclosure_share ?? 0)}
-                sub={sal ? `${sal.n_predicted_excluded} estimates excluded` : undefined}
-                n={s.relevant_count}
-              />
-              <KpiTile label="Posted last 14 days" value={pct(s.recency.share_14d)} n={s.relevant_count} />
-            </div>
-            <div className="mt-4 grid gap-4 lg:grid-cols-2">
-              {sal && sal.values.length > 0 && <SalaryChart salary={sal} />}
-              <SkillsChart skills={brief.top_skills} />
-              <EmployersChart employers={s.top_employers} total={s.relevant_count} />
-              <RecencyChart postings={postings} />
-            </div>
-          </section>
-
           <section aria-labelledby="sec-insights">
-            <SectionTitle n={3} id="sec-insights">
-              Key insights
+            <SectionTitle n={2} id="sec-insights">
+              Insights
             </SectionTitle>
             {brief.insights.length === 0 && (
               <p className="text-sm text-muted">No insight passed validation for this run.</p>
@@ -262,18 +167,65 @@ export function Dossier({
                   </div>
                   <p className="text-ink">{ins.text}</p>
                   <p className="text-xs text-muted">{ins.confidence_reason}</p>
-                  <div className="mt-auto flex items-center justify-between">
-                    <span className="num text-xs text-muted">Based on {ins.postings_behind} postings</span>
-                    {ins.evidence_posting_ids.length > 0 && (
-                      <Button size="sm" variant="ghost" onClick={() => setEvidence(ins)} className="no-print">
-                        <FileSearch size={14} aria-hidden />
-                        Show evidence
-                      </Button>
-                    )}
-                  </div>
+                  <span className="num mt-auto text-xs text-muted">
+                    Based on {ins.postings_behind} postings
+                  </span>
                 </li>
               ))}
             </ul>
+          </section>
+
+          <section aria-labelledby="sec-snapshot">
+            <SectionTitle n={3} id="sec-snapshot">
+              Market snapshot
+            </SectionTitle>
+            <div className="grid gap-4 md:grid-cols-3">
+              <div className="card p-4">
+                <h3 className="mb-2 font-medium text-ink">Demand</h3>
+                <table className="w-full text-sm">
+                  <tbody>
+                    <Row label="Relevant postings">{s.relevant_count}</Row>
+                    <Row label="Posted last 7 / 14 / 30 days">
+                      {pct(s.recency.share_7d)} / {pct(s.recency.share_14d)} / {pct(s.recency.share_30d)}
+                    </Row>
+                    <Row label="Distinct employers">{s.distinct_employers}</Row>
+                    {s.top_employers.slice(0, 5).map((e) => (
+                      <Row key={e.name} label={e.name}>
+                        {e.count}
+                      </Row>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="card p-4">
+                <h3 className="mb-2 font-medium text-ink">Pay (annual, {cur})</h3>
+                <table className="w-full text-sm">
+                  <tbody>
+                    <Row label="Median">{sal?.sufficient ? money(sal.median, cur) : "Insufficient data"}</Row>
+                    <Row label="Middle 50%">
+                      {sal?.sufficient
+                        ? `${money(sal.p25, cur)}–${money(sal.p75, cur)}`
+                        : "Insufficient data"}
+                    </Row>
+                    <Row label="Postings disclosing pay">{pct(sal?.disclosure_share ?? 0)}</Row>
+                    <Row label="Disclosed salaries used">{sal?.n_disclosed ?? 0}</Row>
+                    <Row label="Adzuna estimates excluded">{sal?.n_predicted_excluded ?? 0}</Row>
+                  </tbody>
+                </table>
+              </div>
+              <div className="card p-4">
+                <h3 className="mb-2 font-medium text-ink">Top skills (postings)</h3>
+                <table className="w-full text-sm">
+                  <tbody>
+                    {brief.top_skills.slice(0, 8).map((k) => (
+                      <Row key={k.skill} label={k.skill}>
+                        {k.posting_count} ({pct(k.share)})
+                      </Row>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
           </section>
         </>
       )}
@@ -316,18 +268,12 @@ export function Dossier({
             </div>
           </div>
           {brief.recommendations.jd_tips.length > 0 && (
-            <ul className="space-y-1 text-sm text-ink md:col-span-2">
+            <ul className="space-y-1 text-sm text-ink md:col-span-3">
               {brief.recommendations.jd_tips.map((t) => (
                 <li key={t}>— {t}</li>
               ))}
             </ul>
           )}
-          <div className="md:col-span-3 md:justify-self-end">
-            <Button onClick={() => void copyOpener()} className="no-print">
-              <Copy size={14} aria-hidden />
-              Copy JD opener
-            </Button>
-          </div>
         </div>
       </section>
 
@@ -404,8 +350,8 @@ export function Dossier({
         </div>
       </section>
 
-      <nav aria-label="Brief actions" className="no-print flex flex-wrap gap-2 border-t border-border pt-6">
-        {(["json", "md", "csv"] as const).map((ext) => (
+      <nav aria-label="Brief actions" className="flex flex-wrap gap-2 border-t border-border pt-6">
+        {(["json", "md"] as const).map((ext) => (
           <a
             key={ext}
             href={api.downloadUrl(threadId, ext)}
@@ -413,13 +359,9 @@ export function Dossier({
             className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-border bg-surface px-4 text-sm text-ink hover:bg-surface-2"
           >
             <Download size={14} aria-hidden />
-            {ext === "md" ? "Markdown" : ext.toUpperCase()}
+            {ext === "md" ? "Markdown" : "JSON"}
           </a>
         ))}
-        <Button onClick={() => window.print()}>
-          <Printer size={14} aria-hidden />
-          Print / Save as PDF
-        </Button>
         <Link to="/" className="ml-auto">
           <Button variant="primary">
             <RotateCcw size={14} aria-hidden />
@@ -440,14 +382,6 @@ export function Dossier({
           open postings (demand), not candidate supply.
         </p>
       </section>
-
-      <EvidenceDrawer
-        insight={evidence}
-        postings={postings}
-        currency={cur}
-        open={evidence !== null}
-        onOpenChange={(o) => !o && setEvidence(null)}
-      />
     </article>
   );
 }

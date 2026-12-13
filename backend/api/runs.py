@@ -211,12 +211,6 @@ class RunManager:
         self._push(run, {"type": "progress", "message": "Retrying from the last checkpoint"})
         self._launch(run, None)
 
-    async def cancel(self, thread_id: str) -> None:
-        run = await self._record(thread_id)
-        if run.status != "running" or not run.task:
-            raise RunConflict("This run is not running.")
-        run.task.cancel()
-
     # ------------------------------------------------------------------ reads
     async def snapshot(self, thread_id: str) -> dict[str, Any]:
         run = await self._record(thread_id)

@@ -15,14 +15,6 @@ export function money(value: number | null | undefined, currency: string): strin
   return sym ? `${sym}${n}` : `${currency} ${n}`;
 }
 
-export function compactMoney(value: number, currency: string): string {
-  const sym = SYMBOL[currency] ?? "";
-  const abs = Math.abs(value);
-  const txt =
-    abs >= 1e6 ? `${(value / 1e6).toFixed(1)}M` : abs >= 1e3 ? `${Math.round(value / 1e3)}k` : `${value}`;
-  return `${sym}${txt}`;
-}
-
 export function pct(share: number | null | undefined, digits = 0): string {
   return share == null ? "n/a" : `${(share * 100).toFixed(digits)}%`;
 }

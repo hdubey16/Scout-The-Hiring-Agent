@@ -1,9 +1,6 @@
 @import "tailwindcss";
 @import "./theme/tokens.css";
 
-/* Dark mode is class-driven (set before paint by the inline script in index.html). */
-@custom-variant dark (&:where(.dark, .dark *));
-
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
@@ -45,9 +42,6 @@ body {
 :root {
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b645a' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
-.dark {
-  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238b95ab' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-}
 
 .card {
   background: var(--surface);
@@ -81,54 +75,7 @@ body {
   letter-spacing: 0.08em;
 }
 
-/* Smooth colour change when switching theme (skipped under reduced motion). */
-html.theme-transition,
-html.theme-transition *,
-html.theme-transition *::before,
-html.theme-transition *::after {
-  transition:
-    background-color 200ms ease-out,
-    color 200ms ease-out,
-    border-color 200ms ease-out,
-    fill 200ms ease-out,
-    stroke 200ms ease-out !important;
-}
-
-/* Live graph map */
-@keyframes node-pulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--signal) 45%, transparent);
-  }
-  50% {
-    box-shadow: 0 0 0 7px color-mix(in srgb, var(--signal) 0%, transparent);
-  }
-}
-.node-active {
-  animation: node-pulse 1.4s ease-out infinite;
-}
-@keyframes edge-draw {
-  from {
-    stroke-dashoffset: 120;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-.edge-travelled {
-  stroke-dasharray: 120;
-  animation: edge-draw 600ms ease-out forwards;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .node-active {
-    animation: none;
-    box-shadow: 0 0 0 3px var(--signal);
-  }
-  .edge-travelled {
-    animation: none;
-    stroke-dasharray: none;
-  }
   *,
   *::before,
   *::after {
@@ -138,8 +85,7 @@ html.theme-transition *::after {
 
 /* Print: the dossier on A4, light theme, no chrome. */
 @media print {
-  :root,
-  .dark {
+  :root {
     --bg: #ffffff;
     --surface: #ffffff;
     --surface-2: #f3efe6;

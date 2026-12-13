@@ -6,20 +6,6 @@
     <meta name="description" content="Scout: evidence-backed talent market briefs from live job postings." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Scout · Talent Market Briefs</title>
-    <!-- No flash of the wrong theme: resolve System/Light/Dark before first paint.
-         Mirrors src/theme/theme.ts; tested in src/tests/theme.test.ts. -->
-    <script id="theme-init">
-      (function () {
-        var mode = null;
-        try { mode = window.localStorage.getItem("scout-theme"); } catch (e) { mode = null; }
-        if (mode !== "light" && mode !== "dark") mode = "system";
-        var dark = mode === "dark" || (mode === "system" && !!window.matchMedia &&
-          window.matchMedia("(prefers-color-scheme: dark)").matches);
-        var root = document.documentElement;
-        if (dark) root.classList.add("dark"); else root.classList.remove("dark");
-        root.style.colorScheme = dark ? "dark" : "light";
-      })();
-    </script>
   </head>
   <body>
     <div id="root"></div>

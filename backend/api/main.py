@@ -24,7 +24,6 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError
 from sse_starlette.sse import EventSourceResponse
 
-from api.events import LABELS
 from api.runs import RunConflict, RunManager, RunNotFound
 from scout import config, llm
 from scout.tools.adzuna import AdzunaAuthError, credentials
@@ -103,18 +102,6 @@ async def health():
     }
 
 
-@app.get("/api/graph")
-async def graph_json(request: Request):
-    g = manager(request).graph.get_graph()
-    nodes = [{"id": n.id, "label": LABELS.get(n.id, n.id.strip("_"))} for n in g.nodes.values()]
-    edges = [
-        {"source": e.source, "target": e.target, "conditional": bool(e.conditional),
-         "label": e.data if isinstance(e.data, str) else None}
-        for e in g.edges
-    ]  # fmt: skip
-    return {"nodes": nodes, "edges": edges}
-
-
 @app.post("/api/runs", status_code=201)
 async def create_run(body: RunCreate, request: Request):
     problems = [p for p in config_problems().values() if p]
@@ -174,17 +161,6 @@ async def resume_run(thread_id: str, body: ResumeBody, request: Request):
 async def retry_run(thread_id: str, request: Request):
     try:
         await manager(request).retry(thread_id)
-    except RunNotFound:
-        raise HTTPException(404, detail="Run not found.") from None
-    except RunConflict as exc:
-        raise HTTPException(409, detail=str(exc)) from None
-    return {"ok": True}
-
-
-@app.post("/api/runs/{thread_id}/cancel")
-async def cancel_run(thread_id: str, request: Request):
-    try:
-        await manager(request).cancel(thread_id)
     except RunNotFound:
         raise HTTPException(404, detail="Run not found.") from None
     except RunConflict as exc:

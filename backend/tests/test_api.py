@@ -55,17 +55,12 @@ def texas(monkeypatch):
     install_adzuna(monkeypatch, per_query=60)
 
 
-def test_health_and_graph(monkeypatch):
+def test_health(monkeypatch):
     install_model(default_responders())
     with client() as c:
         h = c.get("/api/health").json()
         assert h["ok"] and h["llm_configured"] and h["adzuna_configured"]
         assert "test-key" not in json.dumps(h)  # never leaks keys
-        g = c.get("/api/graph").json()
-        ids = {n["id"] for n in g["nodes"]}
-        assert {"intake", "clarify", "fetch_agent", "tools", "analyze_batch", "approve_plan"} <= ids
-        cond = {(e["source"], e["target"]) for e in g["edges"] if e["conditional"]}
-        assert ("intake", "clarify") in cond and ("collect_postings", "broaden") in cond
 
 
 def test_start_interrupt_resume_done(monkeypatch):

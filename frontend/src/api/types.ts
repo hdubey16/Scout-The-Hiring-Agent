@@ -75,7 +75,7 @@ interface ParsedRequest {
   notes: string | null;
 }
 
-export interface SalaryStats {
+interface SalaryStats {
   currency: string;
   period: string;
   n_disclosed: number;
@@ -112,7 +112,7 @@ interface MarketStats {
   work_mode_split: Record<string, number>;
 }
 
-export interface SkillCount {
+interface SkillCount {
   skill: string;
   posting_count: number;
   share: number;
@@ -165,7 +165,7 @@ export interface MarketBrief {
   };
 }
 
-export interface Posting {
+interface Posting {
   id: string;
   title: string;
   company: string;
@@ -192,11 +192,6 @@ export interface Snapshot {
   brief: MarketBrief | null;
   postings: Posting[];
   last_event_id: number;
-}
-
-export interface GraphJson {
-  nodes: { id: string; label: string }[];
-  edges: { source: string; target: string; conditional: boolean; label: string | null }[];
 }
 
 export interface Health {

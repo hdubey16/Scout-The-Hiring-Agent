@@ -1,17 +1,10 @@
-import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router-dom";
-import { Toaster } from "sonner";
 import { Header } from "./components/Header";
-import { EmptyState, RunSkeleton } from "./components/States";
+import { EmptyState } from "./components/States";
 import { Home } from "./pages/Home";
-import { useTheme } from "./theme/ThemeProvider";
-
-// The run/brief page carries React Flow + Recharts; load it only when needed
-// so the home page stays light.
-const RunPage = lazy(() => import("./pages/Run").then((m) => ({ default: m.RunPage })));
+import { RunPage } from "./pages/Run";
 
 export default function App() {
-  const { resolved } = useTheme();
   return (
     <>
       <div className="contour-bg" aria-hidden />
@@ -25,20 +18,7 @@ export default function App() {
       <main id="main" className="relative z-[1]">
         <Routes>
           <Route path="/" element={<Home />} />
-          <Route
-            path="/scout/:threadId"
-            element={
-              <Suspense
-                fallback={
-                  <div className="mx-auto max-w-7xl px-4 pt-20 sm:px-6">
-                    <RunSkeleton />
-                  </div>
-                }
-              >
-                <RunPage />
-              </Suspense>
-            }
-          />
+          <Route path="/scout/:threadId" element={<RunPage />} />
           <Route
             path="*"
             element={
@@ -49,7 +29,6 @@ export default function App() {
           />
         </Routes>
       </main>
-      <Toaster theme={resolved} position="bottom-right" className="toaster" />
     </>
   );
 }

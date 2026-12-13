@@ -6,20 +6,22 @@
 - Run "Engineer, Texas" once beforehand so its Adzuna responses are cached, then set
   `ADZUNA_CACHE_ONLY=1`. The live demo then can't be spoiled by a slow network or the
   25-calls-a-day limit.
-- Open http://localhost:8000 in light mode, with the editor open beside it.
+- Open http://localhost:8000, with `docs/graph.md` (Markdown preview) and the editor beside it.
 
 ---
 
-**1. Start a scout and watch the graph (30 s).** Type "Engineer, Texas", then Start scouting.
-> "On the right is the actual compiled LangGraph, drawn from `/api/graph`. Dashed edges are
-> the conditional ones. The node that's running pulses, and the counters tick as postings
-> arrive. On the left, the mission log streams events in plain English over Server-Sent Events."
+**1. The graph (25 s).** Open `docs/graph.md`.
+> "This diagram is exported from the compiled LangGraph. The dotted edges are the routing
+> decisions: after `intake`, ask the user or skip; after `collect_postings`, enough postings or
+> broaden and fetch again, at most twice. The fan-out to `analyze_batch` is LangGraph's `Send`
+> API, so large result sets are analysed in parallel batches."
 
-**2. The pause and the resume (25 s).** The clarify node turns amber and the card slides in.
-> "'Engineer' could mean four disciplines, so the agent paused with `interrupt()`. It's not
-> polling: the run is checkpointed in SQLite and the server is idle." Click **software**,
-> type "Whole state", Continue. "That's `Command(resume=...)` on the same thread id. If I
-> refreshed now, the page would rebuild itself from the checkpoint."
+**2. Start a scout, pause and resume (35 s).** In the browser, type "Engineer, Texas", then
+Start scouting.
+> "'Engineer' could mean several disciplines, so the agent paused with `interrupt()`. The run is
+> checkpointed in SQLite and the server is idle." Click **software**, type "Whole state",
+> Continue. "That's `Command(resume=...)` on the same thread id. If I refreshed now, the page
+> would rebuild itself from the checkpoint." The progress list shows each step as it runs.
 
 **3. The code, briefly (45 s).**
 - `backend/src/scout/state.py`: "One typed state, every field documented. `postings` uses
@@ -35,16 +37,14 @@
   with unit tests. The LLM only writes prose, and this validator rejects any number it can't
   trace back to the computed stats."
 
-**4. The dossier (35 s).** Back in the browser, the run has finished.
-> "The outlook stamp comes from a deterministic rule, not the model. Each insight shows a
-> confidence pill (shape and text, not just colour) and how many postings it rests on." Click
-> **Show evidence**: "These are the actual postings, with links to Adzuna." Scroll to **Run
-> notes**: "My answers, every assumption, any API errors. Honesty is part of the product."
+**4. The brief (35 s).** Back in the browser, the run has finished.
+> "The outlook label comes from a deterministic rule, not the model. Each insight shows a
+> confidence tag and how many postings it rests on." Scroll to **Run notes**: "My answers,
+> every assumption, any API errors." Then in a terminal:
+> `python backend/scripts/verify_brief.py backend/outputs/<thread_id>` — "an independent
+> script recomputes every number from the exported postings and checks the brief."
 
-**5. Dark mode (10 s).** Theme toggle → Dark.
-> "Same tokens, and both themes are AA-checked by a test."
-
-**6. One honest limitation (10 s).**
+**5. One honest limitation (10 s).**
 > "Adzuna shows demand only, and descriptions are cut at about 500 characters. So skill shares
 > are lower bounds and 'Hard to fill' is a demand-side proxy, not a measured shortage. A
 > licensed full-text source is the first thing I'd add."

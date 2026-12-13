@@ -1,5 +1,5 @@
 /** Typed REST client. The frontend only ever talks to our backend (no keys here). */
-import type { GraphJson, Health, RunCreateBody, SearchPlan, Snapshot } from "./types";
+import type { Health, RunCreateBody, SearchPlan, Snapshot } from "./types";
 
 export class ApiError extends Error {
   status: number;
@@ -46,7 +46,6 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   health: () => request<Health>("/api/health"),
-  graph: () => request<GraphJson>("/api/graph"),
   createRun: (body: RunCreateBody) =>
     request<{ thread_id: string }>("/api/runs", { method: "POST", body: JSON.stringify(body) }),
   snapshot: (id: string) => request<Snapshot>(`/api/runs/${encodeURIComponent(id)}`),
@@ -62,8 +61,6 @@ export const api = {
     }),
   retry: (id: string) =>
     request<{ ok: true }>(`/api/runs/${encodeURIComponent(id)}/retry`, { method: "POST" }),
-  cancel: (id: string) =>
-    request<{ ok: true }>(`/api/runs/${encodeURIComponent(id)}/cancel`, { method: "POST" }),
-  downloadUrl: (id: string, ext: "json" | "md" | "csv") => `/api/runs/${encodeURIComponent(id)}/brief.${ext}`,
+  downloadUrl: (id: string, ext: "json" | "md") => `/api/runs/${encodeURIComponent(id)}/brief.${ext}`,
   eventsUrl: (id: string, after: number) => `/api/runs/${encodeURIComponent(id)}/events?after=${after}`,
 };

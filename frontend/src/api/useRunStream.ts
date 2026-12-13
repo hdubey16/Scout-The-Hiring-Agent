@@ -137,8 +137,5 @@ export function useRunStream(threadId: string) {
       await api.retry(threadId);
       afterAction();
     },
-    cancel: async () => {
-      await api.cancel(threadId);
-    },
   };
 }

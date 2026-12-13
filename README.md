@@ -6,17 +6,17 @@ hiring, what they pay, which skills employers want most, and how hard the role w
 If the request is ambiguous, it pauses to ask 1–3 questions. It fetches live postings from the
 Adzuna API through a tool the model drives, computes every statistic in plain Python, and has an
 LLM write the prose under a validator that rejects any number it cannot trace back to the data.
-A React web app ("Scout") shows the agent working live: the LangGraph graph drawn as a route
-map, a streaming mission log, the clarification pause, and the finished brief as a dossier.
+A minimal web app handles the pause: enter a request, answer the clarifying questions (or
+approve the search plan), and read the brief.
 
-| Light: "Survey" | Dark: "Night Ops" |
+| Request | Clarifying pause |
 |---|---|
-| ![Brief, light](docs/screenshots/brief-light.png) | ![Brief, dark](docs/screenshots/brief-dark.png) |
-| ![Clarify pause, light](docs/screenshots/clarify-light.png) | ![Mission view, dark](docs/screenshots/plan-dark.png) |
+| ![Home](docs/screenshots/home.png) | ![Clarify](docs/screenshots/clarify.png) |
+| **Plan approval (optional)** | **Brief** |
+| ![Plan approval](docs/screenshots/plan-approval.png) | ![Brief](docs/screenshots/brief.png) |
 
-All screens in both themes: [`docs/screenshots/`](docs/screenshots/). They were captured by
-Playwright against the demo server (fake LLM + fake postings), so the numbers in them are
-synthetic. The real-API sample briefs are in `samples/`.
+The screenshots were captured by Playwright against the test server (fake LLM and fake
+postings), so the numbers in them are synthetic. The real-API sample briefs are in `samples/`.
 
 **Example brief:** see [`samples/`](samples/) for two full briefs generated with the real APIs
 (each with `brief.md`, `brief.json`, `postings.csv`, `questions.json` and `run_log.txt`).
@@ -183,7 +183,7 @@ cd frontend && npm run build && cd .. && uvicorn api.main:app --app-dir backend 
 python backend/scripts/generate_samples.py                    # regenerate samples (real APIs)
 python backend/scripts/verify_brief.py samples/*/             # recompute each brief's numbers
 make check     # format, lint, types, dead code, all unit tests, history secret scan, verify
-make e2e       # build the frontend, then Playwright end-to-end (both themes)
+make e2e       # build the frontend, then Playwright end-to-end
 ```
 
 Missing or bad keys produce a one-line `Configuration error: ...` and exit code 2, never a
@@ -345,10 +345,9 @@ evidence describes a different market from the one requested, so it can never be
 | `POST /api/runs` | `{request, seniority?, work_mode?, currency?, plan_approval, user_id}` → `{thread_id}`. Starts a background run. 503 with a readable message if keys are missing |
 | `GET /api/runs/{id}/events` | Server-Sent Events. Supports `Last-Event-ID` (or `?after=N`) to replay missed events |
 | `POST /api/runs/{id}/resume` | `{answers: [...]}` for clarify, `{approve: true}` or `{plan: {...}}` for plan approval. 409 if the run isn't paused, 422 for invalid edits |
-| `POST /api/runs/{id}/retry` · `/cancel` | Continue a failed run from its last checkpoint · stop a running one |
+| `POST /api/runs/{id}/retry` | Continue a failed run from its last checkpoint |
 | `GET /api/runs/{id}` | Snapshot from the checkpointer: status, pending pause, counters, visited nodes, Q&A, brief, relevant postings |
 | `GET /api/runs/{id}/brief.json` · `.md` · `.csv` | Downloads |
-| `GET /api/graph` | Compiled graph nodes and edges (with a `conditional` flag) for React Flow |
 | `GET /api/health` | Whether the LLM and Adzuna keys are configured (never the keys) |
 
 **Events** (JSON in each SSE `data` field, with an increasing `id` and a server timestamp):
@@ -365,30 +364,22 @@ SQLite checkpoint, and resume still works on the same `thread_id` (tested).
 
 ### Frontend (`frontend/`)
 
-React 19 + TypeScript (strict) + Vite, Tailwind v4 with CSS-variable tokens, Radix primitives
-in shadcn-style components, Framer Motion, React Flow + dagre, Recharts and TanStack Query.
+A minimal UI, limited to what the brief asks for. React 19 + TypeScript (strict) + Vite,
+Tailwind v4, Radix primitives, Framer Motion and TanStack Query.
 
-- **Live graph map:** `/api/graph` laid out top to bottom. The active node pulses, finished
-  nodes get a check, travelled edges draw in, conditional edges are dashed, loop-backs arc to
-  the side, "retry 1/2" and "round 1/2" badges show loop counts, and chips show parallel
-  `Send` batches filling. On phones it becomes a horizontal stepper.
+- **Request form:** role and location, plus optional seniority, work mode and currency, and a
+  switch for the plan-approval pause.
+- **While running:** a progress list (from the event stream), the clarify card (1–3
+  questions, suggested-answer chips, "Skip — use your best guess") and the plan editor.
+- **Brief:** outlook label and reason, a thin-evidence note when it applies, summary,
+  insights with confidence and postings count, a snapshot of the three analysed dimensions
+  (demand, pay, skills), recommendations, run notes, and JSON / Markdown downloads.
 - **One SSE hook** (`src/api/useRunStream.ts`) and a pure reducer (`src/api/runReducer.ts`)
-  handle snapshot restore, replay, de-duplication by event id, and reconnect with backoff.
-- **Dossier:** outlook stamp, thin-evidence banner, KPI tiles with `n = …`, charts with a
-  "View data" table toggle, insight cards with confidence pills (shape + text, never colour
-  alone) and an evidence drawer, recommendations with "Copy JD opener", run notes, a
-  searchable postings table, downloads, and a print stylesheet (A4, light theme).
-- **Themes:** System / Light / Dark. An inline script in `index.html` sets the theme before
-  first paint (no flash); the choice persists in `localStorage` behind try/catch.
-- **Checked:** WCAG AA for every token pair (`src/tests/contrast.test.ts` parses
-  `tokens.css`); Lighthouse accessibility 100 and performance 99–100 on the home and brief
-  pages in both themes (demo data); no clipping or overflow at 375 / 768 / 1280 / 1920 px.
-
-**Colour token changes (for AA):** the spec's dark palette passes as given. In the light
-palette, these failed 4.5:1 against the raised surface and were darkened slightly:
-`--signal` #C2410C → #A8380A (it also needed margin over the contour pattern, which Lighthouse
-caught), `--teal` #0F766E → #0F6B64, `--favourable` #2B8A3E → #24732F, `--competitive` #D9480F
-→ #B83E0C, `--hard` #C92A2A → #B52525.
+  handle snapshot restore, replay, de-duplication by event id, and reconnect with backoff, so
+  a refresh mid-run or while paused restores the run.
+- **Checked:** WCAG AA for every colour pair (`src/tests/contrast.test.ts` parses
+  `tokens.css`); Playwright fails on any browser console error. Some light-theme accents were
+  darkened from the original spec to pass AA (e.g. `--signal` #C2410C → #A8380A).
 
 ## Verifying the numbers
 
@@ -443,13 +434,12 @@ it's live. These steps are written but untested, since no deployment has been ma
 
 ```
 frontend/                    React + TS + Vite web app ("Scout")
-  index.html                 includes the no-flash theme script
-  src/theme/                 tokens.css, ThemeProvider, ThemeToggle
+  src/theme/tokens.css       colour tokens (single light theme)
   src/api/                   typed client, SSE hook, run reducer
-  src/components/            GraphMap, MissionLog, ClarifyCard, PlanEditor, OutlookStamp, Dossier, ...
+  src/components/            ClarifyCard, PlanEditor, MissionLog (progress), Dossier (brief), ...
   src/pages/                 Home, Run (mission view + dossier)
-  src/tests/                 Vitest: theme, components, reducer, contrast
-  e2e/                       Playwright: end-to-end + screenshots
+  src/tests/                 Vitest: components, reducer, contrast
+  e2e/                       Playwright: end-to-end
 backend/
   api/                       FastAPI: main.py (routes), runs.py (run manager), events.py (SSE adapter)
   pyproject.toml             the `scout` package (installed with pip install -e ./backend)
@@ -472,7 +462,7 @@ backend/
   tests/                     unit, graph, integration and API tests; e2e_server.py for Playwright
 samples/                     the two real-API sample runs (brief JSON + Markdown, questions, postings CSV, log)
 docs/graph.md                generated graph diagram
-docs/screenshots/            every screen, light and dark
+docs/screenshots/            the four screens
 requirements.txt             pinned Python dependencies
 .env / .env.example          configuration (root; .env is git-ignored)
 ```

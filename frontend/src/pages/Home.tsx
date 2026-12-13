@@ -1,24 +1,17 @@
 import * as Collapsible from "@radix-ui/react-collapsible";
 import { useQuery } from "@tanstack/react-query";
-import { motion } from "framer-motion";
-import { ArrowRight, ChevronDown, Clock } from "lucide-react";
+import { ArrowRight, ChevronDown } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { api, ApiError } from "../api/client";
-import { OutlookStamp } from "../components/OutlookStamp";
 import { ErrorCard, SetupNotice } from "../components/States";
-import { Button, Chip, Label, Skeleton, Switch, inputClass } from "../components/ui";
-import { readRecent, saveRecent } from "../lib/recent";
-import { cn, shortDate } from "../lib/utils";
+import { Button, Chip, Label, Switch, inputClass } from "../components/ui";
+import { cn } from "../lib/utils";
 
-const EXAMPLES = [
-  "Data Analyst, Bangalore",
-  "Engineer, Texas",
-  "Registered Nurse, London",
-  "React Developer, Remote India",
-];
+const EXAMPLES = ["Data Analyst, Bangalore", "Engineer, Texas"];
 const selectClass = `${inputClass} appearance-none bg-[length:16px] bg-[right_10px_center] bg-no-repeat pr-9 [background-image:var(--chevron)]`;
 
+/** Step 1 of the brief: a role and location, plus optional seniority, work mode and currency. */
 export function Home() {
   const navigate = useNavigate();
   const health = useQuery({ queryKey: ["health"], queryFn: api.health });
@@ -30,7 +23,6 @@ export function Home() {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const recent = readRecent();
 
   async function start(e?: FormEvent) {
     e?.preventDefault();
@@ -49,14 +41,6 @@ export function Home() {
         currency: currency.trim() ? currency.trim().toUpperCase() : null,
         plan_approval: approve,
       });
-      const [role, location] = request.split(",").map((s) => s.trim());
-      saveRecent({
-        thread_id,
-        role: role || request,
-        location: location ?? "",
-        outlook: null,
-        date: new Date().toISOString(),
-      });
       navigate(`/scout/${thread_id}`);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not start the scout.");
@@ -67,18 +51,13 @@ export function Home() {
   const notReady = health.data && !health.data.ok;
 
   return (
-    <div className="mx-auto max-w-3xl px-4 pb-20 pt-14 sm:px-6 md:pt-24">
-      <motion.h1
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3 }}
-        className="font-display text-4xl leading-[1.08] tracking-tight text-ink sm:text-6xl"
-      >
-        Who are you hiring, <span className="italic text-signal">and where?</span>
-      </motion.h1>
+    <div className="mx-auto max-w-3xl px-4 pb-20 pt-14 sm:px-6 md:pt-20">
+      <h1 className="font-display text-4xl leading-[1.08] tracking-tight text-ink sm:text-5xl">
+        Talent Market Scout
+      </h1>
       <p className="mt-4 max-w-xl text-base text-muted">
-        Scout reads live job postings, asks if anything is unclear, and hands you an evidence-backed market
-        brief: demand, pay, skills and how hard the role is to fill.
+        Enter a role and a location. The agent asks if anything is unclear, gathers live job postings and
+        writes a market brief: demand, pay, skills and how hard the role is to fill.
       </p>
 
       {health.isError && (
@@ -130,7 +109,7 @@ export function Home() {
 
         <Collapsible.Root open={detailsOpen} onOpenChange={setDetailsOpen} className="mt-6">
           <Collapsible.Trigger className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink">
-            Details{" "}
+            Optional details{" "}
             <ChevronDown
               size={15}
               aria-hidden
@@ -184,49 +163,12 @@ export function Home() {
                 id="plan-approval"
                 checked={approve}
                 onChange={setApprove}
-                label="Let me approve the search plan"
+                label="Let me approve the search plan before fetching"
               />
             </div>
           </Collapsible.Content>
         </Collapsible.Root>
       </form>
-
-      <section aria-labelledby="recent-title" className="mt-14">
-        <h2
-          id="recent-title"
-          className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted"
-        >
-          <Clock size={14} aria-hidden /> Recent scouts
-        </h2>
-        {health.isLoading && <Skeleton className="h-16" />}
-        {recent.length === 0 ? (
-          <p className="text-sm text-muted">Your recent briefs will appear here.</p>
-        ) : (
-          <ul className="card divide-y divide-border">
-            {recent.map((r) => (
-              <li key={r.thread_id}>
-                <Link
-                  to={`/scout/${r.thread_id}`}
-                  className="flex items-center gap-4 px-4 py-3 hover:bg-surface-2"
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium text-ink">{r.role}</p>
-                    <p className="truncate text-sm text-muted">{r.location || "—"}</p>
-                  </div>
-                  {r.outlook ? (
-                    <OutlookStamp label={r.outlook} size="sm" animate={false} />
-                  ) : (
-                    <span className="text-xs text-muted">in progress</span>
-                  )}
-                  <time className="num hidden text-xs text-muted sm:block" dateTime={r.date}>
-                    {shortDate(r.date)}
-                  </time>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
     </div>
   );
 }
