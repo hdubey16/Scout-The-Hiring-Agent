@@ -199,7 +199,9 @@ def merge_skills(state: AgentState) -> dict[str, Any]:
     raw = {s.strip().lower() for ss in per_posting.values() for s in ss if s.strip()}
     distinct = {s for ss in canon.values() for s in ss}
     emit(f"Merged {len(raw)} raw skills into {len(distinct)}")
-    return update | {"skills": skills, "errors": errors}
+    relevant_ids = {p.id for p in relevant}
+    posting_skills = {pid: sorted(s) for pid, s in canon.items() if pid in relevant_ids}
+    return update | {"skills": skills, "posting_skills": posting_skills, "errors": errors}
 
 
 def assess_outlook(state: AgentState) -> dict[str, Any]:

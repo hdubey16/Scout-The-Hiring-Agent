@@ -14,11 +14,13 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from scout import config
+from scout.analysis.salary import detect_period, point_value
 from scout.schemas import MarketBrief, Posting
 
 CSV_FIELDS = [
     "id", "title", "company", "location", "created", "salary_min", "salary_max",
-    "salary_is_predicted", "relevant", "relevance_reason", "source_query", "url",
+    "salary_is_predicted", "salary_period", "salary_annual", "relevant", "relevance_reason",
+    "source_query", "url",
 ]  # fmt: skip
 
 
@@ -161,13 +163,29 @@ def render(brief: MarketBrief) -> str:
     return "\n".join(out)
 
 
-def postings_csv(postings: Sequence[Posting]) -> str:
+def postings_csv(postings: Sequence[Posting], currency: str = "USD") -> str:
     buf = io.StringIO()
     w = csv.DictWriter(buf, fieldnames=CSV_FIELDS)
     w.writeheader()
     for p in postings:
         row = p.model_dump(mode="json")
+        value = point_value(p)
+        if value is not None:
+            # Same period rule the stats use, so pay can be re-aggregated from this file.
+            period, _ = detect_period(value, f"{p.title} {p.description}", currency)
+            row["salary_period"] = period
+            row["salary_annual"] = round(value * config.ANNUAL_MULTIPLIER[period])
         w.writerow({k: row.get(k) for k in CSV_FIELDS})
+    return buf.getvalue()
+
+
+def skills_csv(posting_skills: dict[str, list[str]]) -> str:
+    """One row per relevant posting: its canonical skills (counted once per posting)."""
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["posting_id", "skills"])
+    for pid, skills in sorted(posting_skills.items()):
+        w.writerow([pid, "; ".join(skills)])
     return buf.getvalue()
 
 
@@ -176,11 +194,17 @@ def safe_dirname(name: str) -> str:
 
 
 def write_outputs(
-    brief: MarketBrief, markdown: str, postings: Sequence[Posting], thread_id: str
+    brief: MarketBrief,
+    markdown: str,
+    postings: Sequence[Posting],
+    thread_id: str,
+    posting_skills: dict[str, list[str]] | None = None,
 ) -> Path:
     out_dir = config.OUTPUT_DIR / safe_dirname(thread_id)
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "brief.json").write_text(brief.model_dump_json(indent=2))
     (out_dir / "brief.md").write_text(markdown)
-    (out_dir / "postings.csv").write_text(postings_csv(postings))
+    currency = brief.stats.salary.currency if brief.stats.salary else "USD"
+    (out_dir / "postings.csv").write_text(postings_csv(postings, currency))
+    (out_dir / "skills.csv").write_text(skills_csv(posting_skills or {}))
     return out_dir

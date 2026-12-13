@@ -121,6 +121,9 @@ export function Dossier({
   const rn = brief.run_notes;
   const thin = thinEvidenceReason(brief);
   const empty = s.relevant_count === 0;
+  // An API outage must not be reported as "no jobs found".
+  const searchFailed =
+    empty && rn.postings_fetched === 0 && rn.errors.some((e) => e.startsWith("search_jobs"));
 
   async function copyOpener() {
     try {
@@ -172,7 +175,7 @@ export function Dossier({
 
       {empty ? (
         <EmptyState
-          title="No postings found"
+          title={searchFailed ? "The job search failed" : "No postings found"}
           actions={
             <Link to="/">
               <Button variant="primary">Scout another role</Button>
@@ -180,8 +183,9 @@ export function Dossier({
           }
         >
           <p>
-            The scout searched {rn.fetch_attempts} round{rn.fetch_attempts === 1 ? "" : "s"} and found no
-            relevant postings, so no statistics are shown.
+            {searchFailed
+              ? "Every call to the job search API failed, so no postings could be retrieved. See Errors in the run notes."
+              : `The scout searched ${rn.fetch_attempts} round${rn.fetch_attempts === 1 ? "" : "s"} and found no relevant postings, so no statistics are shown.`}
           </p>
           {brief.recommendations.next_steps.length > 0 && (
             <ul className="mt-3 space-y-1 text-left">

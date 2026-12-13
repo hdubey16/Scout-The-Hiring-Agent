@@ -244,6 +244,19 @@ def _no_data_brief(state: AgentState) -> tuple[str, list[str]]:
             "Choose a location in a country Adzuna covers (e.g. India, US, UK, Germany).",
             "Use another licensed data source for this country.",
         ]
+    elif state.get("total_fetched", 0) == 0 and any(
+        e.startswith("search_jobs") for e in state.get("errors", [])
+    ):
+        # The API failed: say so, never "no jobs found" (that would be a false claim).
+        summary = (
+            f"The job search for {req.role} in {req.location} could not be completed: every call "
+            "to the Adzuna API failed (see Errors in the run notes), so no postings were retrieved "
+            "and no market statistics are reported."
+        )
+        steps = [
+            "Check the Adzuna keys and quota, then retry.",
+            "Retry later if the API was rate-limited or unavailable.",
+        ]
     else:
         summary = (
             f"No relevant {req.role} postings were found for {req.location} on Adzuna, even after "
@@ -406,14 +419,17 @@ def write_brief(state: AgentState) -> dict[str, Any]:
 
 # --------------------------------------------------------------------------- render / save
 def render_markdown(state: AgentState) -> dict[str, Any]:
-    """Render Markdown and write brief.json, brief.md and postings.csv.
+    """Render Markdown and write brief.json, brief.md, postings.csv and skills.csv.
 
-    Reads: brief, postings, thread_id. Writes: brief_markdown, output_dir.
+    Reads: brief, postings, posting_skills, thread_id. Writes: brief_markdown, output_dir.
+    The two CSVs let anyone recompute every number in the brief from the postings.
     """
     brief: MarketBrief = state["brief"]
     md = render(brief)
     thread = state.get("thread_id") or datetime.now(UTC).strftime("run-%Y%m%d-%H%M%S")
-    out_dir = write_outputs(brief, md, state.get("postings", []), thread)
+    out_dir = write_outputs(
+        brief, md, state.get("postings", []), thread, state.get("posting_skills", {})
+    )
     return {"brief_markdown": md, "output_dir": str(out_dir)}
 
 

@@ -89,6 +89,8 @@ def test_cli_api_failure_lists_errors(monkeypatch, capsys):
     out = capsys.readouterr().out
     brief = json.loads((_brief_dir(out) / "brief.json").read_text())
     assert any("503" in e for e in brief["run_notes"]["errors"])
+    # Truthful: an API failure is reported as a failure, not as "no postings found".
+    assert "could not be completed" in brief["summary"] and "No relevant" not in brief["summary"]
     assert "Error: search_jobs" in out
 
 

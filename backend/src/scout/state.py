@@ -148,6 +148,8 @@ class AgentState(TypedDict, total=False):
     """Per-batch LLM skill extraction, appended in parallel by Send-spawned tasks."""
     skills: list[SkillCount]
     """Merged, canonicalised skill counts (unique postings per skill), top 20."""
+    posting_skills: dict[str, list[str]]
+    """Canonical skills per relevant posting id; exported as skills.csv for verification."""
     outlook_signals: OutlookSignals
     """Inputs and result of the deterministic hiring-outlook rule."""
 

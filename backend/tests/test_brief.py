@@ -49,7 +49,15 @@ def test_clear_path_writes_traceable_outputs(monkeypatch):
     out = _run(monkeypatch, default_responders(), thread="clear")
     brief = out["brief"]
     folder = Path(out["output_dir"])
-    assert {f.name for f in folder.iterdir()} == {"brief.json", "brief.md", "postings.csv"}
+    assert {f.name for f in folder.iterdir()} == {
+        "brief.json", "brief.md", "postings.csv", "skills.csv",
+    }  # fmt: skip
+    skill_rows = list(csv.DictReader((folder / "skills.csv").open()))
+    assert len(skill_rows) == 60 and all(r["skills"] for r in skill_rows)
+    salary_rows = [
+        r for r in csv.DictReader((folder / "postings.csv").open()) if r["salary_annual"]
+    ]
+    assert salary_rows and all(r["salary_period"] == "annual" for r in salary_rows)
     md = (folder / "brief.md").read_text()
     for heading in ["# Talent Market Brief: Data Analyst, Bangalore", "## Summary",
                     "## Hiring outlook", "## Key insights", "## Recommendations",
@@ -218,3 +226,19 @@ def test_rate_limit_is_not_retried_and_falls_back(monkeypatch):
     assert calls["n"] == 1  # primary tried once, then straight to the fallback model
     assert out["brief"].summary == "We analysed 60 relevant postings."
     assert any("rate limited, not retrying" in e for e in out["brief"].run_notes.errors)
+
+
+def test_independent_verifier_passes_on_a_fresh_export(monkeypatch):
+    """scripts/verify_brief.py recomputes every check from the export, with no skips."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "verify_brief", Path(__file__).resolve().parents[1] / "scripts" / "verify_brief.py"
+    )
+    vb = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(vb)
+    out = _run(monkeypatch, default_responders(), per_query=60, thread="verify")
+    report = vb.verify(Path(out["output_dir"]))
+    assert report.fails == 0, report.lines
+    assert not [line for line in report.lines if "SKIP" in line], report.lines
+    assert any("salary median" in line for line in report.lines)
