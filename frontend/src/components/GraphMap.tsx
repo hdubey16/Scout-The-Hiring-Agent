@@ -3,7 +3,7 @@
  * Node and edge visuals are driven only by RunState, so the map works the same
  * for a live run, a replayed stream, or a snapshot restored after refresh.
  */
-import dagre from "@dagrejs/dagre";
+import { graphlib, layout as dagreLayout } from "@dagrejs/dagre";
 import {
   BaseEdge,
   Handle,
@@ -62,8 +62,13 @@ const ScoutNode = memo(function ScoutNode({ data }: NodeProps<Node<ScoutNodeData
       {batches && batches.total > 0 && (
         <span className="absolute -bottom-2.5 left-1/2 flex -translate-x-1/2 gap-0.5" aria-hidden>
           {Array.from({ length: Math.min(batches.total, 10) }, (_, i) => (
-            <span key={i} className={cn("h-2 w-3 rounded-sm border border-border",
-              i < batches.done ? "bg-signal" : "bg-surface-2")} />
+            <span
+              key={i}
+              className={cn(
+                "h-2 w-3 rounded-sm border border-border",
+                i < batches.done ? "bg-signal" : "bg-surface-2",
+              )}
+            />
           ))}
         </span>
       )}
@@ -72,7 +77,16 @@ const ScoutNode = memo(function ScoutNode({ data }: NodeProps<Node<ScoutNodeData
   );
 });
 
-function RouteEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, data }: EdgeProps<Edge<ScoutEdgeData>>) {
+function RouteEdge({
+  id,
+  sourceX,
+  sourceY,
+  targetX,
+  targetY,
+  sourcePosition,
+  targetPosition,
+  data,
+}: EdgeProps<Edge<ScoutEdgeData>>) {
   // Loop-back edges (target above source: broaden -> search, tools -> agent,
   // clarify -> intake) are drawn as a side arc instead of a curve that dips
   // below the source node and doubles back.
@@ -84,13 +98,22 @@ function RouteEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition, tar
   const travelled = !!data?.travelled;
   return (
     <>
-      <BaseEdge id={`${id}-base`} path={path} style={{
-        stroke: "var(--border)", strokeWidth: 1.5,
-        strokeDasharray: data?.conditional ? "5 4" : undefined,
-      }} />
+      <BaseEdge
+        id={`${id}-base`}
+        path={path}
+        style={{
+          stroke: "var(--border)",
+          strokeWidth: 1.5,
+          strokeDasharray: data?.conditional ? "5 4" : undefined,
+        }}
+      />
       {travelled && (
-        <path d={path} fill="none" className="edge-travelled"
-          style={{ stroke: "var(--signal)", strokeWidth: 2 }} />
+        <path
+          d={path}
+          fill="none"
+          className="edge-travelled"
+          style={{ stroke: "var(--signal)", strokeWidth: 2 }}
+        />
       )}
     </>
   );
@@ -100,7 +123,7 @@ const nodeTypes = { scout: ScoutNode };
 const edgeTypes = { route: RouteEdge };
 
 function layout(graph: GraphJson) {
-  const g = new dagre.graphlib.Graph();
+  const g = new graphlib.Graph();
   g.setGraph({ rankdir: "TB", nodesep: 18, ranksep: 26, marginx: 6, marginy: 6 });
   g.setDefaultEdgeLabel(() => ({}));
   for (const n of graph.nodes) {
@@ -108,12 +131,13 @@ function layout(graph: GraphJson) {
     g.setNode(n.id, { width: terminal ? 84 : W, height: terminal ? 28 : H });
   }
   for (const e of graph.edges) g.setEdge(e.source, e.target);
-  dagre.layout(g);
+  dagreLayout(g);
   return (id: string) => g.node(id) as { x: number; y: number; width: number; height: number };
 }
 
-export function nodeStatus(id: string, s: RunState): NodeStatus {
-  const pausedNode = s.pause?.type === "clarify" ? "clarify" : s.pause?.type === "approve_plan" ? "approve_plan" : null;
+function nodeStatus(id: string, s: RunState): NodeStatus {
+  const pausedNode =
+    s.pause?.type === "clarify" ? "clarify" : s.pause?.type === "approve_plan" ? "approve_plan" : null;
   if (s.status === "paused" && id === pausedNode) return "paused";
   if (s.active.includes(id)) return "active";
   if (id === "__start__") return s.lastId > 0 || s.done.length ? "done" : "idle";
@@ -146,9 +170,10 @@ export function GraphMap({ graph, state }: { graph: GraphJson; state: RunState }
         status: nodeStatus(n.id, state),
         terminal,
         badge: badgeFor(n.id, state),
-        batches: n.id === "analyze_batch"
-          ? { done: state.counters.batches_done, total: state.counters.batches_total }
-          : undefined,
+        batches:
+          n.id === "analyze_batch"
+            ? { done: state.counters.batches_done, total: state.counters.batches_total }
+            : undefined,
       },
     };
   });
@@ -159,7 +184,8 @@ export function GraphMap({ graph, state }: { graph: GraphJson; state: RunState }
     type: "route",
     data: {
       conditional: e.conditional,
-      travelled: travelled.has(`${e.source}->${e.target}`) ||
+      travelled:
+        travelled.has(`${e.source}->${e.target}`) ||
         (e.source === "__start__" && state.done.includes("intake")) ||
         (e.target === "__end__" && state.status === "done"),
     },
@@ -204,17 +230,25 @@ export function GraphStepper({ state }: { state: RunState }) {
     <ol className="flex gap-1 overflow-x-auto pb-1" aria-label="Agent progress">
       {STAGES.map((st) => {
         const statuses = st.nodes.map((n) => nodeStatus(n, state));
-        const status: NodeStatus = statuses.includes("paused") ? "paused"
-          : statuses.includes("active") ? "active"
-          : statuses.includes("done") ? "done" : "idle";
+        const status: NodeStatus = statuses.includes("paused")
+          ? "paused"
+          : statuses.includes("active")
+            ? "active"
+            : statuses.includes("done")
+              ? "done"
+              : "idle";
         return (
-          <li key={st.label}
+          <li
+            key={st.label}
             aria-current={status === "active" ? "step" : undefined}
-            className={cn("flex shrink-0 items-center gap-1 rounded-full border px-3 py-1 text-xs",
+            className={cn(
+              "flex shrink-0 items-center gap-1 rounded-full border px-3 py-1 text-xs",
               status === "idle" && "border-border text-muted",
               status === "done" && "border-teal/60 text-ink",
               status === "active" && "node-active border-signal text-ink",
-              status === "paused" && "border-competitive text-ink")}>
+              status === "paused" && "border-competitive text-ink",
+            )}
+          >
             {status === "done" && <Check size={11} className="text-teal" aria-hidden />}
             {st.label}
             <span className="sr-only">: {status}</span>

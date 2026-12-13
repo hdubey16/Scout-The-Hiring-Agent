@@ -3,9 +3,16 @@ import { AlertTriangle, KeyRound, RotateCw, WifiOff } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button, Skeleton } from "./ui";
 
-export function CompassArt({ className }: { className?: string }) {
+function CompassArt({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 120 120" className={className} aria-hidden fill="none" stroke="currentColor" strokeWidth="1.4">
+    <svg
+      viewBox="0 0 120 120"
+      className={className}
+      aria-hidden
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.4"
+    >
       <circle cx="60" cy="60" r="46" />
       <circle cx="60" cy="60" r="38" strokeDasharray="2 4" />
       {[0, 90, 180, 270].map((a) => (
@@ -14,14 +21,27 @@ export function CompassArt({ className }: { className?: string }) {
       <path d="M60 26 L67 60 L60 94 L53 60 Z" />
       <path d="M60 26 L67 60 L53 60 Z" fill="currentColor" fillOpacity="0.25" />
       <circle cx="60" cy="60" r="3" fill="currentColor" />
-      <text x="60" y="8" textAnchor="middle" fontSize="8" fill="currentColor" stroke="none">N</text>
+      <text x="60" y="8" textAnchor="middle" fontSize="8" fill="currentColor" stroke="none">
+        N
+      </text>
     </svg>
   );
 }
 
-export function EmptyState({ title, children, actions }: { title: string; children: ReactNode; actions?: ReactNode }) {
+export function EmptyState({
+  title,
+  children,
+  actions,
+}: {
+  title: string;
+  children: ReactNode;
+  actions?: ReactNode;
+}) {
   return (
-    <div className="card mx-auto flex max-w-xl flex-col items-center px-6 py-10 text-center" data-testid="empty-state">
+    <div
+      className="card mx-auto flex max-w-xl flex-col items-center px-6 py-10 text-center"
+      data-testid="empty-state"
+    >
       <CompassArt className="mb-4 h-24 w-24 text-teal" />
       <h2 className="font-display text-2xl text-ink">{title}</h2>
       <div className="mt-2 text-sm text-muted">{children}</div>
@@ -30,8 +50,16 @@ export function EmptyState({ title, children, actions }: { title: string; childr
   );
 }
 
-export function ErrorCard({ title, message, onRetry, offline }: {
-  title: string; message: string; onRetry?: () => void; offline?: boolean;
+export function ErrorCard({
+  title,
+  message,
+  onRetry,
+  offline,
+}: {
+  title: string;
+  message: string;
+  onRetry?: () => void;
+  offline?: boolean;
 }) {
   const Icon = offline ? WifiOff : AlertTriangle;
   return (
@@ -41,7 +69,12 @@ export function ErrorCard({ title, message, onRetry, offline }: {
         <p className="font-medium text-ink">{title}</p>
         <p className="mt-0.5 text-sm text-muted">{message}</p>
       </div>
-      {onRetry && <Button size="sm" onClick={onRetry}><RotateCw size={14} aria-hidden />Retry</Button>}
+      {onRetry && (
+        <Button size="sm" onClick={onRetry}>
+          <RotateCw size={14} aria-hidden />
+          Retry
+        </Button>
+      )}
     </div>
   );
 }
@@ -54,11 +87,13 @@ export function SetupNotice({ problems }: { problems: string[] }) {
         <div>
           <h2 className="font-display text-xl text-ink">Scout needs a little setup</h2>
           <p className="mt-1 text-sm text-muted">
-            The server is running, but it can't start a scout yet. Add the missing keys to <code className="num">.env</code>{" "}
-            (see the README, "Setup") and restart the backend.
+            The server is running, but it can't start a scout yet. Add the missing keys to{" "}
+            <code className="num">.env</code> (see the README, "Setup") and restart the backend.
           </p>
           <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-ink">
-            {problems.map((p) => <li key={p}>{p}</li>)}
+            {problems.map((p) => (
+              <li key={p}>{p}</li>
+            ))}
           </ul>
         </div>
       </div>
@@ -68,10 +103,18 @@ export function SetupNotice({ problems }: { problems: string[] }) {
 
 export function RunSkeleton() {
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]" aria-busy="true" aria-label="Loading run">
+    <div
+      className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
+      aria-busy="true"
+      aria-label="Loading run"
+    >
       <Skeleton className="h-[520px]" />
       <div className="space-y-3">
-        <div className="grid grid-cols-4 gap-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-16" />)}</div>
+        <div className="grid grid-cols-4 gap-2">
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-16" />
+          ))}
+        </div>
         <Skeleton className="h-[440px]" />
       </div>
     </div>
@@ -84,8 +127,15 @@ export function BriefSkeleton() {
       <Skeleton className="h-4 w-48" />
       <Skeleton className="h-10 w-2/3" />
       <Skeleton className="h-20 w-full" />
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">{[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-24" />)}</div>
-      <div className="grid gap-4 md:grid-cols-2"><Skeleton className="h-64" /><Skeleton className="h-64" /></div>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <Skeleton key={i} className="h-24" />
+        ))}
+      </div>
+      <div className="grid gap-4 md:grid-cols-2">
+        <Skeleton className="h-64" />
+        <Skeleton className="h-64" />
+      </div>
     </div>
   );
 }

@@ -44,7 +44,11 @@ for (const scheme of ["light", "dark"] as const) {
       await expect(page.getByTestId("dossier")).toBeVisible({ timeout: 60_000 });
       await settle(page);
       await page.screenshot({ path: `${SHOTS}/brief-${scheme}.png`, fullPage: true });
-      await page.getByTestId("insight").first().getByRole("button", { name: /Show evidence/ }).click();
+      await page
+        .getByTestId("insight")
+        .first()
+        .getByRole("button", { name: /Show evidence/ })
+        .click();
       await settle(page);
       await page.screenshot({ path: `${SHOTS}/evidence-${scheme}.png` });
       await page.keyboard.press("Escape");

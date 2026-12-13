@@ -42,8 +42,12 @@ body {
 }
 
 /* Chevron for native selects, drawn in the muted token colour. */
-:root { --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b645a' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
-.dark { --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238b95ab' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
+:root {
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b645a' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+.dark {
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238b95ab' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
 
 .card {
   background: var(--surface);
@@ -92,15 +96,24 @@ html.theme-transition *::after {
 
 /* Live graph map */
 @keyframes node-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--signal) 45%, transparent); }
-  50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--signal) 0%, transparent); }
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--signal) 45%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 7px color-mix(in srgb, var(--signal) 0%, transparent);
+  }
 }
 .node-active {
   animation: node-pulse 1.4s ease-out infinite;
 }
 @keyframes edge-draw {
-  from { stroke-dashoffset: 120; }
-  to { stroke-dashoffset: 0; }
+  from {
+    stroke-dashoffset: 120;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 .edge-travelled {
   stroke-dasharray: 120;
@@ -108,9 +121,19 @@ html.theme-transition *::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .node-active { animation: none; box-shadow: 0 0 0 3px var(--signal); }
-  .edge-travelled { animation: none; stroke-dasharray: none; }
-  *, *::before, *::after { scroll-behavior: auto !important; }
+  .node-active {
+    animation: none;
+    box-shadow: 0 0 0 3px var(--signal);
+  }
+  .edge-travelled {
+    animation: none;
+    stroke-dasharray: none;
+  }
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
 }
 
 /* Print: the dossier on A4, light theme, no chrome. */
@@ -131,8 +154,21 @@ html.theme-transition *::after {
     --shadow: none;
     --glow: none;
   }
-  @page { size: A4; margin: 14mm; }
-  .no-print, .contour-bg, header[role="banner"], .toaster { display: none !important; }
-  .card { break-inside: avoid; box-shadow: none; }
-  body { background: #fff; }
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+  .no-print,
+  .contour-bg,
+  header[role="banner"],
+  .toaster {
+    display: none !important;
+  }
+  .card {
+    break-inside: avoid;
+    box-shadow: none;
+  }
+  body {
+    background: #fff;
+  }
 }

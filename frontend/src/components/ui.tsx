@@ -48,15 +48,21 @@ export function Chip({
 }) {
   const base = cn(
     "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm transition-colors",
-    selected ? "border-signal bg-signal text-signal-ink" : "border-border bg-surface text-ink hover:bg-surface-2",
+    selected
+      ? "border-signal bg-signal text-signal-ink"
+      : "border-border bg-surface text-ink hover:bg-surface-2",
     className,
   );
   if (onRemove) {
     return (
       <span className={base}>
         {children}
-        <button type="button" onClick={onRemove} aria-label={`Remove ${String(children)}`}
-          className="-mr-1 rounded-full p-0.5 hover:bg-surface-2">
+        <button
+          type="button"
+          onClick={onRemove}
+          aria-label={`Remove ${String(children)}`}
+          className="-mr-1 rounded-full p-0.5 hover:bg-surface-2"
+        >
           <X size={13} aria-hidden />
         </button>
       </span>
@@ -94,8 +100,16 @@ export function Skeleton({ className }: { className?: string }) {
 }
 
 export function Switch({
-  id, checked, onChange, label,
-}: { id: string; checked: boolean; onChange: (v: boolean) => void; label: string }) {
+  id,
+  checked,
+  onChange,
+  label,
+}: {
+  id: string;
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  label: string;
+}) {
   return (
     <label htmlFor={id} className="inline-flex cursor-pointer items-center gap-3 text-sm text-ink">
       <button
@@ -122,8 +136,16 @@ export function Switch({
 }
 
 export function Segmented<T extends string>({
-  value, options, onChange, label,
-}: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string }) {
+  value,
+  options,
+  onChange,
+  label,
+}: {
+  value: T;
+  options: { value: T; label: string }[];
+  onChange: (v: T) => void;
+  label: string;
+}) {
   return (
     <ToggleGroup.Root
       type="single"
@@ -147,8 +169,20 @@ export function Segmented<T extends string>({
 }
 
 export function Slider({
-  value, min, max, step, onChange, label,
-}: { value: number; min: number; max: number; step: number; onChange: (v: number) => void; label: string }) {
+  value,
+  min,
+  max,
+  step,
+  onChange,
+  label,
+}: {
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  onChange: (v: number) => void;
+  label: string;
+}) {
   return (
     <SliderPrimitive.Root
       value={[value]}
@@ -161,8 +195,10 @@ export function Slider({
       <SliderPrimitive.Track className="relative h-1.5 grow rounded-full bg-surface-2">
         <SliderPrimitive.Range className="absolute h-full rounded-full bg-signal" />
       </SliderPrimitive.Track>
-      <SliderPrimitive.Thumb aria-label={label}
-        className="block h-5 w-5 rounded-full border-2 border-signal bg-surface" />
+      <SliderPrimitive.Thumb
+        aria-label={label}
+        className="block h-5 w-5 rounded-full border-2 border-signal bg-surface"
+      />
     </SliderPrimitive.Root>
   );
 }

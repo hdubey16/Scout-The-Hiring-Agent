@@ -25,16 +25,23 @@ const TONE: Record<LogEntry["kind"], string> = {
 /** Vertical timeline of plain-language events; an aria-live region announces new ones. */
 export function MissionLog({ entries, className }: { entries: LogEntry[]; className?: string }) {
   const end = useRef<HTMLLIElement>(null);
+  const count = entries.length;
   useEffect(() => {
-    end.current?.scrollIntoView({ block: "nearest" });
-  }, [entries.length]);
+    if (count > 0) end.current?.scrollIntoView({ block: "nearest" }); // follow new entries
+  }, [count]);
   return (
     <section aria-label="Mission log" className={cn("card flex min-h-0 flex-col", className)}>
       <h2 className="border-b border-border px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted">
         Mission log
       </h2>
-      <ol aria-live="polite" aria-relevant="additions" className="min-h-0 flex-1 space-y-0 overflow-y-auto px-4 py-3">
-        {entries.length === 0 && <li className="py-2 text-sm text-muted">Waiting for the scout to report in…</li>}
+      <ol
+        aria-live="polite"
+        aria-relevant="additions"
+        className="min-h-0 flex-1 space-y-0 overflow-y-auto px-4 py-3"
+      >
+        {entries.length === 0 && (
+          <li className="py-2 text-sm text-muted">Waiting for the scout to report in…</li>
+        )}
         <AnimatePresence initial={false}>
           {entries.map((e) => {
             const Icon = ICON[e.kind];
@@ -47,13 +54,23 @@ export function MissionLog({ entries, className }: { entries: LogEntry[]; classN
                 transition={{ duration: 0.18, ease: "easeOut" }}
                 className="relative flex gap-3 border-l border-border pb-3 pl-4 last:pb-0"
               >
-                <Icon size={15} aria-hidden className={cn("absolute -left-[8px] top-0.5 bg-surface", TONE[e.kind])} />
+                <Icon
+                  size={15}
+                  aria-hidden
+                  className={cn("absolute -left-[8px] top-0.5 bg-surface", TONE[e.kind])}
+                />
                 <div className="min-w-0 flex-1">
-                  <p className={cn("text-sm leading-snug", e.kind === "progress" ? "text-muted" : "text-ink")}>
+                  <p
+                    className={cn("text-sm leading-snug", e.kind === "progress" ? "text-muted" : "text-ink")}
+                  >
                     {e.text}
                   </p>
                 </div>
-                {e.ts && <time dateTime={e.ts} className="num shrink-0 text-[11px] text-muted">{clockTime(e.ts)}</time>}
+                {e.ts && (
+                  <time dateTime={e.ts} className="num shrink-0 text-[11px] text-muted">
+                    {clockTime(e.ts)}
+                  </time>
+                )}
               </motion.li>
             );
           })}

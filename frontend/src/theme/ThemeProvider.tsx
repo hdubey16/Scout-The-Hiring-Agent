@@ -1,13 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import {
-  applyTheme,
-  readMode,
-  resolveTheme,
-  writeMode,
-  type ResolvedTheme,
-  type ThemeMode,
-} from "./theme";
+import { applyTheme, readMode, resolveTheme, writeMode, type ResolvedTheme, type ThemeMode } from "./theme";
 
 interface ThemeContextValue {
   mode: ThemeMode;

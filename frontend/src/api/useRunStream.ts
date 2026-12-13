@@ -23,15 +23,15 @@ export function useRunStream(threadId: string) {
   const source = useRef<EventSource | null>(null);
   const attempt = useRef(0);
   const timer = useRef<number | null>(null);
-
-  lastId.current = state.lastId;
-  status.current = state.status;
+  // Self-reference for reconnect timers (a callback can't name itself while being defined).
+  const connectRef = useRef<() => void>(() => {});
 
   const refresh = useCallback(async () => {
     try {
       const snap = await api.snapshot(threadId);
       setSnapshot(snap);
       setLoadError(null);
+      status.current = snap.status;
       dispatch({ type: "snapshot", snapshot: snap });
       return snap;
     } catch (err) {
@@ -58,6 +58,13 @@ export function useRunStream(threadId: string) {
     es.onmessage = (msg) => {
       try {
         const event = JSON.parse(msg.data) as RunEvent;
+        // Track position and terminal status here, synchronously: the server closes the
+        // stream right after a pause/done/error event, and onerror can fire before React
+        // re-renders, so state.status would still say "running".
+        lastId.current = Math.max(lastId.current, event.id);
+        if (event.type === "interrupt") status.current = "paused";
+        else if (event.type === "done") status.current = "done";
+        else if (event.type === "error") status.current = "error";
         dispatch({ type: "event", event });
         if (event.type === "brief_ready" || event.type === "done") void refresh();
       } catch {
@@ -83,7 +90,7 @@ export function useRunStream(threadId: string) {
           dispatch({ type: "connection", connection: "closed" });
           return;
         }
-        connect();
+        connectRef.current();
       }, delay);
     };
   }, [threadId, close, refresh]);
@@ -98,10 +105,15 @@ export function useRunStream(threadId: string) {
       cancelled = true;
       close();
     };
-  }, [threadId, refresh, connect, close]);
+  }, [refresh, connect, close]);
+
+  useEffect(() => {
+    connectRef.current = connect;
+  }, [connect]);
 
   const afterAction = useCallback(() => {
     dispatch({ type: "resumed" });
+    status.current = "running";
     attempt.current = 0;
     connect();
   }, [connect]);

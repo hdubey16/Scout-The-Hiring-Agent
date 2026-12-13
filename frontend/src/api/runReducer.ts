@@ -8,7 +8,7 @@
  */
 import type { Counters, Pause, QA, RunEvent, RunStatus, Snapshot } from "./types";
 
-export type Connection = "connecting" | "open" | "reconnecting" | "closed";
+type Connection = "connecting" | "open" | "reconnecting" | "closed";
 
 export interface LogEntry {
   id: string;
@@ -34,13 +34,27 @@ export interface RunState {
   lastNode: string | null;
 }
 
-export const emptyCounters: Counters = {
-  fetched: 0, unique: 0, relevant: 0, batches_done: 0, batches_total: 0,
+const emptyCounters: Counters = {
+  fetched: 0,
+  unique: 0,
+  relevant: 0,
+  batches_done: 0,
+  batches_total: 0,
 };
 
 export const initialRunState: RunState = {
-  status: "loading", lastId: 0, log: [], active: [], done: [], travelled: [], visits: {},
-  counters: emptyCounters, pause: null, answered: [], error: null, connection: "connecting",
+  status: "loading",
+  lastId: 0,
+  log: [],
+  active: [],
+  done: [],
+  travelled: [],
+  visits: {},
+  counters: emptyCounters,
+  pause: null,
+  answered: [],
+  error: null,
+  connection: "connecting",
   lastNode: null,
 };
 
@@ -74,15 +88,17 @@ function applyEvent(s: RunState, e: RunEvent): RunState {
     }
     case "node_end": {
       const active = s.active.filter((n) => n !== e.node || e.node === "analyze_batch");
-      const stillBatching = e.node === "analyze_batch" &&
-        s.counters.batches_done + 1 < s.counters.batches_total;
+      const stillBatching =
+        e.node === "analyze_batch" && s.counters.batches_done + 1 < s.counters.batches_total;
       return {
         ...next,
         active: stillBatching ? active : active.filter((n) => n !== e.node),
         done: e.paused ? s.done : uniq([...s.done, e.node]),
         lastNode: e.node,
         // A paused node's end is announced by the interrupt entry instead.
-        log: e.paused ? s.log : [...s.log, { id: `e${e.id}`, ts: e.ts, kind: "step", text: e.summary, node: e.node }],
+        log: e.paused
+          ? s.log
+          : [...s.log, { id: `e${e.id}`, ts: e.ts, kind: "step", text: e.summary, node: e.node }],
       };
     }
     case "progress":
@@ -100,13 +116,27 @@ function applyEvent(s: RunState, e: RunEvent): RunState {
         status: "paused",
         pause: e.pause,
         active: [],
-        log: [...s.log, {
-          id: `e${e.id}`, ts: e.ts, kind: "pause",
-          text: e.pause.type === "clarify" ? "Need a quick clarification" : "Waiting for you to approve the search plan",
-        }],
+        log: [
+          ...s.log,
+          {
+            id: `e${e.id}`,
+            ts: e.ts,
+            kind: "pause",
+            text:
+              e.pause.type === "clarify"
+                ? "Need a quick clarification"
+                : "Waiting for you to approve the search plan",
+          },
+        ],
       };
     case "brief_ready":
-      return { ...next, log: [...s.log, { id: `e${e.id}`, ts: e.ts, kind: "done", text: `Brief ready: outlook ${e.outlook}` }] };
+      return {
+        ...next,
+        log: [
+          ...s.log,
+          { id: `e${e.id}`, ts: e.ts, kind: "done", text: `Brief ready: outlook ${e.outlook}` },
+        ],
+      };
     case "done":
       return { ...next, status: "done", active: [], pause: null };
     case "error":
@@ -146,10 +176,14 @@ export function runReducer(s: RunState, a: RunAction): RunState {
       return {
         ...s,
         answered: [...s.answered, ...a.qa],
-        log: [...s.log, ...a.qa.map((q, i) => ({
-          id: `qa${s.answered.length + i}`, kind: "answer" as const,
-          text: `${q.question} → ${q.answer || "(skipped: use best guess)"}`,
-        }))],
+        log: [
+          ...s.log,
+          ...a.qa.map((q, i) => ({
+            id: `qa${s.answered.length + i}`,
+            kind: "answer" as const,
+            text: `${q.question} → ${q.answer || "(skipped: use best guess)"}`,
+          })),
+        ],
       };
     case "resumed":
       return { ...s, status: "running", pause: null, error: null };

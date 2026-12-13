@@ -26,14 +26,14 @@ export function writeMode(mode: ThemeMode): void {
   }
 }
 
-export function systemPrefersDark(): boolean {
-  return typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-color-scheme: dark)").matches;
+function systemPrefersDark(): boolean {
+  return typeof window.matchMedia === "function" && window.matchMedia("(prefers-color-scheme: dark)").matches;
 }
 
-export function prefersReducedMotion(): boolean {
-  return typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
 }
 
 export function resolveTheme(mode: ThemeMode): ResolvedTheme {

@@ -8,8 +8,10 @@ import { ThemeProvider, useTheme } from "../theme/ThemeProvider";
 
 function mockMatchMedia(dark: boolean) {
   window.matchMedia = vi.fn().mockImplementation((q: string) => ({
-    matches: q.includes("dark") ? dark : false, media: q,
-    addEventListener: vi.fn(), removeEventListener: vi.fn(),
+    matches: q.includes("dark") ? dark : false,
+    media: q,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
   })) as unknown as typeof window.matchMedia;
 }
 
@@ -32,9 +34,13 @@ describe("theme storage", () => {
   it("falls back to system when storage throws or holds junk", () => {
     window.localStorage.setItem(STORAGE_KEY, "purple");
     expect(readMode()).toBe("system");
-    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw new Error("blocked"); });
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
     expect(readMode()).toBe("system");
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("blocked"); });
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
     expect(() => writeMode("light")).not.toThrow();
   });
 
@@ -64,7 +70,9 @@ describe("no-flash inline script", () => {
 
   it("survives blocked storage", () => {
     mockMatchMedia(false);
-    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw new Error("blocked"); });
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
     expect(() => runInlineScript()).not.toThrow();
     expect(document.documentElement.classList.contains("dark")).toBe(false);
   });
@@ -74,7 +82,9 @@ function Probe() {
   const { mode, resolved, setMode } = useTheme();
   return (
     <div>
-      <span data-testid="state">{mode}/{resolved}</span>
+      <span data-testid="state">
+        {mode}/{resolved}
+      </span>
       <button onClick={() => setMode("dark")}>dark</button>
       <button onClick={() => setMode("light")}>light</button>
     </div>
@@ -84,7 +94,11 @@ function Probe() {
 describe("ThemeProvider", () => {
   it("switches, applies the class and persists the choice", async () => {
     mockMatchMedia(false);
-    render(<ThemeProvider><Probe /></ThemeProvider>);
+    render(
+      <ThemeProvider>
+        <Probe />
+      </ThemeProvider>,
+    );
     expect(screen.getByTestId("state")).toHaveTextContent("system/light");
     await act(async () => userEvent.click(screen.getByText("dark")));
     expect(screen.getByTestId("state")).toHaveTextContent("dark/dark");

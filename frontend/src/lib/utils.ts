@@ -49,7 +49,12 @@ export function questionOptions(question: string): string[] {
   if (!m) return [];
   const parts = m[1]
     .split(/,|\bor\b/i)
-    .map((s) => s.trim().replace(/^(e\.g\.|eg)\s*/i, "").replace(/[.?]$/, ""))
+    .map((s) =>
+      s
+        .trim()
+        .replace(/^(e\.g\.|eg)\s*/i, "")
+        .replace(/[.?]$/, ""),
+    )
     .filter((s) => s.length > 0 && s.length <= 30);
   return parts.length >= 2 ? Array.from(new Set(parts)) : [];
 }

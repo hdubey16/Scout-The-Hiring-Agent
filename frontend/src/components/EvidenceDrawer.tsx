@@ -5,16 +5,26 @@ import { money, shortDate } from "../lib/utils";
 
 function salaryText(p: Posting, currency: string): string {
   if (!p.salary_min && !p.salary_max) return "No salary listed";
-  const range = p.salary_min && p.salary_max && p.salary_min !== p.salary_max
-    ? `${money(p.salary_min, currency)}–${money(p.salary_max, currency)}`
-    : money(p.salary_min ?? p.salary_max, currency);
+  const range =
+    p.salary_min && p.salary_max && p.salary_min !== p.salary_max
+      ? `${money(p.salary_min, currency)}–${money(p.salary_max, currency)}`
+      : money(p.salary_min ?? p.salary_max, currency);
   return p.salary_is_predicted ? `${range} (Adzuna estimate)` : range;
 }
 
 /** Side drawer listing the postings an insight rests on. */
-export function EvidenceDrawer({ insight, postings, currency, open, onOpenChange }: {
-  insight: Insight | null; postings: Posting[]; currency: string;
-  open: boolean; onOpenChange: (o: boolean) => void;
+export function EvidenceDrawer({
+  insight,
+  postings,
+  currency,
+  open,
+  onOpenChange,
+}: {
+  insight: Insight | null;
+  postings: Posting[];
+  currency: string;
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
 }) {
   const byId = new Map(postings.map((p) => [p.id, p]));
   const items = (insight?.evidence_posting_ids ?? []).map((id) => byId.get(id)).filter(Boolean) as Posting[];
@@ -28,7 +38,10 @@ export function EvidenceDrawer({ insight, postings, currency, open, onOpenChange
               <Dialog.Title className="font-display text-xl text-ink">Evidence</Dialog.Title>
               <Dialog.Description className="mt-1 text-sm text-muted">{insight?.text}</Dialog.Description>
             </div>
-            <Dialog.Close className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-ink" aria-label="Close evidence">
+            <Dialog.Close
+              className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-ink"
+              aria-label="Close evidence"
+            >
               <X size={18} aria-hidden />
             </Dialog.Close>
           </div>
@@ -37,17 +50,28 @@ export function EvidenceDrawer({ insight, postings, currency, open, onOpenChange
               Showing <span className="num">{items.length}</span> example postings of{" "}
               <span className="num">{insight?.postings_behind ?? 0}</span> behind this insight.
             </p>
-            {items.length === 0 && <p className="text-sm text-muted">No example postings were attached to this insight.</p>}
+            {items.length === 0 && (
+              <p className="text-sm text-muted">No example postings were attached to this insight.</p>
+            )}
             <ul className="space-y-3">
               {items.map((p) => (
                 <li key={p.id} className="rounded-xl border border-border p-3">
                   <p className="font-medium text-ink">{p.title}</p>
-                  <p className="text-sm text-muted">{p.company} · {p.location}</p>
-                  <p className="num mt-1 text-xs text-muted">{shortDate(p.created)} · {salaryText(p, currency)}</p>
+                  <p className="text-sm text-muted">
+                    {p.company} · {p.location}
+                  </p>
+                  <p className="num mt-1 text-xs text-muted">
+                    {shortDate(p.created)} · {salaryText(p, currency)}
+                  </p>
                   {p.url && (
-                    <a href={p.url} target="_blank" rel="noreferrer noopener"
-                      className="mt-2 inline-flex items-center gap-1 text-sm text-signal underline-offset-2 hover:underline">
-                      View on Adzuna <ExternalLink size={13} aria-hidden /><span className="sr-only">(opens in a new tab)</span>
+                    <a
+                      href={p.url}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      className="mt-2 inline-flex items-center gap-1 text-sm text-signal underline-offset-2 hover:underline"
+                    >
+                      View on Adzuna <ExternalLink size={13} aria-hidden />
+                      <span className="sr-only">(opens in a new tab)</span>
                     </a>
                   )}
                 </li>

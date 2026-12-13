@@ -15,19 +15,38 @@ export default function App() {
   return (
     <>
       <div className="contour-bg" aria-hidden />
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2"
+      >
         Skip to content
       </a>
       <Header />
       <main id="main" className="relative z-[1]">
         <Routes>
           <Route path="/" element={<Home />} />
-          <Route path="/scout/:threadId" element={
-            <Suspense fallback={<div className="mx-auto max-w-7xl px-4 pt-20 sm:px-6"><RunSkeleton /></div>}>
-              <RunPage />
-            </Suspense>
-          } />
-          <Route path="*" element={<div className="px-4 py-16"><EmptyState title="Page not found">That route doesn't exist.</EmptyState></div>} />
+          <Route
+            path="/scout/:threadId"
+            element={
+              <Suspense
+                fallback={
+                  <div className="mx-auto max-w-7xl px-4 pt-20 sm:px-6">
+                    <RunSkeleton />
+                  </div>
+                }
+              >
+                <RunPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="*"
+            element={
+              <div className="px-4 py-16">
+                <EmptyState title="Page not found">That route doesn't exist.</EmptyState>
+              </div>
+            }
+          />
         </Routes>
       </main>
       <Toaster theme={resolved} position="bottom-right" className="toaster" />

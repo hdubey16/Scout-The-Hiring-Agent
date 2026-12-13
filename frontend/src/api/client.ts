@@ -64,8 +64,6 @@ export const api = {
     request<{ ok: true }>(`/api/runs/${encodeURIComponent(id)}/retry`, { method: "POST" }),
   cancel: (id: string) =>
     request<{ ok: true }>(`/api/runs/${encodeURIComponent(id)}/cancel`, { method: "POST" }),
-  downloadUrl: (id: string, ext: "json" | "md" | "csv") =>
-    `/api/runs/${encodeURIComponent(id)}/brief.${ext}`,
-  eventsUrl: (id: string, after: number) =>
-    `/api/runs/${encodeURIComponent(id)}/events?after=${after}`,
+  downloadUrl: (id: string, ext: "json" | "md" | "csv") => `/api/runs/${encodeURIComponent(id)}/brief.${ext}`,
+  eventsUrl: (id: string, after: number) => `/api/runs/${encodeURIComponent(id)}/events?after=${after}`,
 };

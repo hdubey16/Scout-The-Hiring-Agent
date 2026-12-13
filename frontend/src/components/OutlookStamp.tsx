@@ -13,8 +13,14 @@ const TONE: Record<OutlookLabel, string> = {
  * short "stamp" animation (scale + settle). Under reduced motion it just fades in.
  */
 export function OutlookStamp({
-  label, size = "lg", animate = true,
-}: { label: OutlookLabel; size?: "lg" | "sm"; animate?: boolean }) {
+  label,
+  size = "lg",
+  animate = true,
+}: {
+  label: OutlookLabel;
+  size?: "lg" | "sm";
+  animate?: boolean;
+}) {
   const big = size === "lg";
   return (
     <motion.div
@@ -28,7 +34,9 @@ export function OutlookStamp({
       className={cn(
         "inline-flex select-none items-center justify-center border-current font-mono font-bold uppercase",
         TONE[label],
-        big ? "rounded-lg border-[3px] px-4 py-2 text-xl tracking-[0.18em]" : "rounded border-2 px-1.5 py-0.5 text-[10px] tracking-[0.12em]",
+        big
+          ? "rounded-lg border-[3px] px-4 py-2 text-xl tracking-[0.18em]"
+          : "rounded border-2 px-1.5 py-0.5 text-[10px] tracking-[0.12em]",
       )}
       style={{ boxShadow: big ? "inset 0 0 0 3px var(--surface), inset 0 0 0 4px currentColor" : undefined }}
     >

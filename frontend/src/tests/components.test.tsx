@@ -79,8 +79,19 @@ describe("helpers", () => {
   });
 
   it("validates plan edits like the backend schema", () => {
-    const plan = { title_variants: [], where: "x", location_variants: [], country: "in", max_days_old: 0,
-      target_postings: 5, include_keywords: [], exclude_keywords: [], title_only: false, distance_km: null, rationale: "" };
+    const plan = {
+      title_variants: [],
+      where: "x",
+      location_variants: [],
+      country: "in",
+      max_days_old: 0,
+      target_postings: 5,
+      include_keywords: [],
+      exclude_keywords: [],
+      title_only: false,
+      distance_km: null,
+      rationale: "",
+    };
     expect(validatePlan(plan)).toHaveLength(3);
   });
 });

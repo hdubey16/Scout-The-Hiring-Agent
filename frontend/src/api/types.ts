@@ -8,7 +8,7 @@
 export type RunStatus = "running" | "paused" | "done" | "error";
 export type OutlookLabel = "Favourable" | "Competitive" | "Hard to fill";
 export type Confidence = "High" | "Medium" | "Low";
-export type InsightCategory = "demand" | "compensation" | "skills" | "competition";
+type InsightCategory = "demand" | "compensation" | "skills" | "competition";
 
 export interface SearchPlan {
   title_variants: string[];
@@ -25,8 +25,7 @@ export interface SearchPlan {
 }
 
 export type Pause =
-  | { type: "clarify"; questions: string[]; round: number }
-  | { type: "approve_plan"; plan: SearchPlan };
+  { type: "clarify"; questions: string[]; round: number } | { type: "approve_plan"; plan: SearchPlan };
 
 export interface Counters {
   fetched: number;
@@ -44,7 +43,14 @@ export type RunEvent = EventBase &
   (
     | { type: "node_start"; node: string; label: string }
     | { type: "node_end"; node: string; label: string; summary: string; duration_ms: number; paused: boolean }
-    | { type: "progress"; message: string; error?: boolean; retry?: number; max_retries?: number; batches_total?: number }
+    | {
+        type: "progress";
+        message: string;
+        error?: boolean;
+        retry?: number;
+        max_retries?: number;
+        batches_total?: number;
+      }
     | ({ type: "counters" } & Counters)
     | { type: "interrupt"; pause: Pause }
     | { type: "brief_ready"; outlook: OutlookLabel; summary: string }
@@ -58,7 +64,7 @@ export interface QA {
   round: number;
 }
 
-export interface ParsedRequest {
+interface ParsedRequest {
   role: string;
   location: string;
   country_code: string | null;
@@ -87,12 +93,18 @@ export interface SalaryStats {
   values: number[];
 }
 
-export interface MarketStats {
+interface MarketStats {
   total_fetched: number;
   total_unique: number;
   relevant_count: number;
   adzuna_total_count: number | null;
-  recency: { share_7d: number; share_14d: number; share_30d: number; newest: string | null; oldest: string | null };
+  recency: {
+    share_7d: number;
+    share_14d: number;
+    share_30d: number;
+    newest: string | null;
+    oldest: string | null;
+  };
   top_employers: { name: string; count: number }[];
   distinct_employers: number;
   top_employer_share: number;
@@ -122,7 +134,13 @@ export interface MarketBrief {
   insights: Insight[];
   recommendations: {
     job_title: string;
-    salary_band: { low: number | null; high: number | null; currency: string; period: string; basis: string } | null;
+    salary_band: {
+      low: number | null;
+      high: number | null;
+      currency: string;
+      period: string;
+      basis: string;
+    } | null;
     lead_skills: string[];
     jd_tips: string[];
     next_steps: string[];

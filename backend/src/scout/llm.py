@@ -148,7 +148,6 @@ class StructuredResult(Generic[T]):  # noqa: UP046 - explicit Generic reads clea
 
     value: T | None
     errors: list[str] = field(default_factory=list)
-    model_role: str = "primary"
 
 
 def _attempt(model: BaseChatModel, schema: type[T], messages: list[BaseMessage]) -> T:
@@ -190,7 +189,7 @@ def structured_call(
         convo = list(messages)
         for attempt in range(retries + 1):
             try:
-                return StructuredResult(_attempt(model, schema, convo), errors, role)
+                return StructuredResult(_attempt(model, schema, convo), errors)
             except (ValidationError, ValueError) as exc:
                 reason = str(exc)[:800]
                 errors.append(f"{schema.__name__} {role} attempt {attempt + 1}: invalid ({reason})")
@@ -209,4 +208,4 @@ def structured_call(
             except Exception as exc:  # network / provider errors
                 msg = f"{schema.__name__} {role} attempt {attempt + 1}: error ({exc!r})"
                 errors.append(msg[:900])
-    return StructuredResult(None, errors, "none")
+    return StructuredResult(None, errors)

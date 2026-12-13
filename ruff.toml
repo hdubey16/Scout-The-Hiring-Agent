@@ -1,5 +1,7 @@
 line-length = 100
 target-version = "py311"
+# vulture whitelist: bare names read by vulture, intentionally not runnable Python.
+extend-exclude = ["backend/vulture_whitelist.py"]
 
 [lint]
 select = ["E", "F", "I", "B", "UP", "SIM"]
