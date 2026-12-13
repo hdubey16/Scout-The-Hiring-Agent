@@ -98,14 +98,14 @@ function applyEvent(s: RunState, e: RunEvent): RunState {
         // A paused node's end is announced by the interrupt entry instead.
         log: e.paused
           ? s.log
-          : [...s.log, { id: `e${e.id}`, ts: e.ts, kind: "step", text: e.summary, node: e.node }],
+          : [...s.log, { id: `e${e.id}`, ts: e.ts, kind: "step", text: e.label, node: e.node }],
       };
     }
     case "progress":
-      return {
-        ...next,
-        log: [...s.log, { id: `e${e.id}`, ts: e.ts, kind: e.error ? "error" : "progress", text: e.message }],
-      };
+      // Run status is a plain step list: only failed searches are surfaced from progress.
+      return e.error
+        ? { ...next, log: [...s.log, { id: `e${e.id}`, ts: e.ts, kind: "error", text: e.message }] }
+        : next;
     case "counters": {
       const { fetched, unique, relevant, batches_done, batches_total } = e;
       return { ...next, counters: { fetched, unique, relevant, batches_done, batches_total } };

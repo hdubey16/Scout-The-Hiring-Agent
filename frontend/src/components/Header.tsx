@@ -1,5 +1,6 @@
 import { Compass } from "lucide-react";
 import { Link } from "react-router-dom";
+import { ThemeToggle } from "../theme/ThemeToggle";
 
 export function Header() {
   return (
@@ -10,13 +11,14 @@ export function Header() {
           <span className="font-display text-xl tracking-tight">Scout</span>
           <span className="hidden text-xs text-muted sm:inline">talent market briefs</span>
         </Link>
-        <nav aria-label="Main">
+        <nav aria-label="Main" className="flex items-center gap-2">
           <Link
             to="/"
             className="rounded-[10px] px-3 py-1.5 text-sm text-muted hover:bg-surface-2 hover:text-ink"
           >
             New scout
           </Link>
+          <ThemeToggle />
         </nav>
       </div>
     </header>

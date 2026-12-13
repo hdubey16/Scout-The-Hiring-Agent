@@ -38,7 +38,7 @@ describe("runReducer", () => {
     expect(s.done).toEqual(["intake"]); // paused node is not "done"
     expect(s.travelled).toContain("intake->clarify");
     expect(s.visits.clarify).toBe(1);
-    expect(s.log.map((l) => l.text)).toEqual(["Read your request", "Need a quick clarification"]);
+    expect(s.log.map((l) => l.text)).toEqual(["Read request", "Need a quick clarification"]); // step names, no stats
     expect(s.lastId).toBe(5);
   });
 

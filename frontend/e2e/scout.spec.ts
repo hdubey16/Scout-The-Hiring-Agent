@@ -6,7 +6,7 @@ import { expect, test } from "@playwright/test";
 
 const SHOTS = "../docs/screenshots";
 
-for (const scheme of ["light"] as const) {
+for (const scheme of ["light", "dark"] as const) {
   test(`clarify, resume and brief (${scheme})`, async ({ page }) => {
     const consoleProblems: string[] = [];
     page.on("console", (m) => {
@@ -24,8 +24,8 @@ for (const scheme of ["light"] as const) {
     await expect(card).toContainText("Question round 1 of 2");
     const threadUrl = page.url();
 
-    await card.getByRole("button", { name: "software", exact: true }).click();
     const inputs = card.locator("input");
+    await inputs.nth(0).fill("Software engineer");
     await inputs.nth(1).fill("Whole state");
     await card.getByRole("button", { name: "Continue" }).click();
 
@@ -34,6 +34,17 @@ for (const scheme of ["light"] as const) {
     expect(page.url()).toBe(threadUrl); // same thread, resumed
     await expect(page.getByTestId("dossier")).toContainText("Software Engineer");
     await expect(page.getByText("Questions and answers")).toBeVisible();
+    // Exactly the five brief sections the assessment asks for, in order.
+    const headings = await page.getByTestId("dossier").locator("h2").allTextContents();
+    expect(headings.map((h) => h.replace(/^\d+\s*/, "").trim())).toEqual([
+      "Summary",
+      "Insights",
+      "Recommendations",
+      "Hiring outlook",
+      "Run notes",
+    ]);
+    const htmlClass = (await page.locator("html").getAttribute("class")) ?? "";
+    expect(htmlClass.includes("dark")).toBe(scheme === "dark");
     await expect(page.getByTestId("insight").first()).toBeVisible();
     // Every download link returns the real file for this run.
     for (const [name, check] of [

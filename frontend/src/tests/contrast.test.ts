@@ -31,7 +31,10 @@ export function ratio(a: string, b: string): number {
 const BACKGROUNDS = ["bg", "surface", "surface-2"];
 const TEXT = ["ink", "muted", "signal", "teal", "favourable", "competitive", "hard"];
 
-for (const [name, selector] of [["light", ":root"]] as const) {
+for (const [name, selector] of [
+  ["light", ":root"],
+  ["dark", ".dark"],
+] as const) {
   describe(`${name} theme`, () => {
     const t = block(selector);
     for (const fg of TEXT) {

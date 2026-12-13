@@ -55,10 +55,7 @@ export function Home() {
       <h1 className="font-display text-4xl leading-[1.08] tracking-tight text-ink sm:text-5xl">
         Talent Market Scout
       </h1>
-      <p className="mt-4 max-w-xl text-base text-muted">
-        Enter a role and a location. The agent asks if anything is unclear, gathers live job postings and
-        writes a market brief: demand, pay, skills and how hard the role is to fill.
-      </p>
+      <p className="mt-4 text-base text-muted">Enter a role and a location to get a market brief.</p>
 
       {health.isError && (
         <div className="mt-8">

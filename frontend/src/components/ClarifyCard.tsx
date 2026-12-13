@@ -1,8 +1,7 @@
 import { motion } from "framer-motion";
 import { MessageCircleQuestion } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { questionOptions } from "../lib/utils";
-import { Button, Chip, inputClass } from "./ui";
+import { Button, inputClass } from "./ui";
 
 interface Props {
   questions: string[];
@@ -60,22 +59,12 @@ export function ClarifyCard({ questions, round, maxRounds = 2, onSubmit }: Props
         className="space-y-5"
       >
         {questions.map((q, i) => {
-          const opts = questionOptions(q);
           const id = `answer-${round}-${i}`;
           return (
             <fieldset key={q} className="space-y-2">
               <legend className="mb-1 text-sm font-medium text-ink">
                 <label htmlFor={id}>{q}</label>
               </legend>
-              {opts.length > 0 && (
-                <div className="flex flex-wrap gap-2" role="group" aria-label="Suggested answers">
-                  {opts.map((o) => (
-                    <Chip key={o} selected={answers[i] === o} onClick={() => set(i, o)}>
-                      {o}
-                    </Chip>
-                  ))}
-                </div>
-              )}
               <input
                 id={id}
                 className={inputClass}
@@ -95,14 +84,6 @@ export function ClarifyCard({ questions, round, maxRounds = 2, onSubmit }: Props
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" variant="primary" disabled={busy}>
             Continue
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            disabled={busy}
-            onClick={() => void send(questions.map(() => ""))}
-          >
-            Skip — use your best guess
           </Button>
         </div>
       </form>

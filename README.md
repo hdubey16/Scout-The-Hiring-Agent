@@ -9,11 +9,12 @@ LLM write the prose under a validator that rejects any number it cannot trace ba
 A minimal web app handles the pause: enter a request, answer the clarifying questions (or
 approve the search plan), and read the brief.
 
-| Request | Clarifying pause |
+| Light | Dark |
 |---|---|
-| ![Home](docs/screenshots/home.png) | ![Clarify](docs/screenshots/clarify.png) |
-| **Plan approval (optional)** | **Brief** |
-| ![Plan approval](docs/screenshots/plan-approval.png) | ![Brief](docs/screenshots/brief.png) |
+| ![Request](docs/screenshots/home-light.png) | ![Request](docs/screenshots/home-dark.png) |
+| ![Clarifying pause](docs/screenshots/clarify-light.png) | ![Clarifying pause](docs/screenshots/clarify-dark.png) |
+| ![Plan approval](docs/screenshots/plan-approval-light.png) | ![Plan approval](docs/screenshots/plan-approval-dark.png) |
+| ![Brief](docs/screenshots/brief-light.png) | ![Brief](docs/screenshots/brief-dark.png) |
 
 The screenshots were captured by Playwright against the test server (fake LLM and fake
 postings), so the numbers in them are synthetic. The real-API sample briefs are in `samples/`.
@@ -182,7 +183,7 @@ cd frontend && npm run build && cd .. && uvicorn api.main:app --app-dir backend 
 python backend/scripts/generate_samples.py                    # regenerate samples (real APIs)
 python backend/scripts/verify_brief.py samples/*/             # recompute each brief's numbers
 make check     # format, lint, types, dead code, all unit tests, history secret scan, verify
-make e2e       # build the frontend, then Playwright end-to-end
+make e2e       # build the frontend, then Playwright end-to-end (both themes)
 ```
 
 Missing or bad keys produce a one-line `Configuration error: ...` and exit code 2, never a
@@ -363,16 +364,21 @@ SQLite checkpoint, and resume still works on the same `thread_id` (tested).
 
 ### Frontend (`frontend/`)
 
-A minimal UI, limited to what the brief asks for. React 19 + TypeScript (strict) + Vite,
-Tailwind v4, Radix primitives, Framer Motion and TanStack Query.
+A minimal UI that shows only what the assessment asks for. React 19 + TypeScript (strict) +
+Vite, Tailwind v4, Radix primitives, Framer Motion and TanStack Query.
 
-- **Request form:** role and location, plus optional seniority, work mode and currency, and a
+- **Request:** role and location, plus optional seniority, work mode and currency, and a
   switch for the plan-approval pause.
-- **While running:** a progress list (from the event stream), the clarify card (1–3
-  questions, suggested-answer chips, "Skip — use your best guess") and the plan editor.
-- **Brief:** outlook label and reason, a thin-evidence note when it applies, summary,
-  insights with confidence and postings count, a snapshot of the three analysed dimensions
-  (demand, pay, skills), recommendations, run notes, and JSON / Markdown downloads.
+- **While running:** a plain step list (step names only, plus any errors), the clarify card
+  (the agent's 1–3 questions, one answer field each, Continue) and, when enabled, the plan
+  editor (title variants, location, date range, target postings).
+- **Brief:** exactly five sections in order: Summary, Insights (confidence tag and postings
+  behind each), Recommendations (job title, salary band, lead skills), Hiring outlook (label
+  and reason) and Run notes (questions and answers, counts, broadening, assumptions with the
+  thin-evidence note highlighted, errors). Then JSON and Markdown downloads. The UI shows the
+  backend's values as returned; `stats` and `top_skills` stay in `brief.json` for
+  verification and are not displayed, so Step 4 numbers appear only inside the brief's text.
+- **Theme:** light / dark / system toggle, remembered, with no flash of the wrong theme.
 - **One SSE hook** (`src/api/useRunStream.ts`) and a pure reducer (`src/api/runReducer.ts`)
   handle snapshot restore, replay, de-duplication by event id, and reconnect with backoff, so
   a refresh mid-run or while paused restores the run.
@@ -433,11 +439,11 @@ it's live. These steps are written but untested, since no deployment has been ma
 
 ```
 frontend/                    React + TS + Vite web app ("Scout")
-  src/theme/tokens.css       colour tokens (single light theme)
+  src/theme/                 tokens.css (light + dark), ThemeProvider, ThemeToggle
   src/api/                   typed client, SSE hook, run reducer
   src/components/            ClarifyCard, PlanEditor, MissionLog (progress), Dossier (brief), ...
   src/pages/                 Home, Run (mission view + dossier)
-  src/tests/                 Vitest: components, reducer, contrast
+  src/tests/                 Vitest: theme, components, reducer, contrast
   e2e/                       Playwright: end-to-end
 backend/
   api/                       FastAPI: main.py (routes), runs.py (run manager), events.py (SSE adapter)
@@ -461,7 +467,7 @@ backend/
   tests/                     unit, graph, integration and API tests; e2e_server.py for Playwright
 samples/                     the two real-API sample runs (brief JSON + Markdown, questions, postings CSV, log)
 docs/graph.md                generated graph diagram
-docs/screenshots/            the four screens
+docs/screenshots/            the four screens, light and dark
 requirements.txt             pinned Python dependencies
 .env / .env.example          configuration (root; .env is git-ignored)
 ```

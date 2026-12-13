@@ -93,8 +93,6 @@ export function PlanEditor({
             where: draft.where,
             max_days_old: draft.max_days_old,
             target_postings: draft.target_postings,
-            include_keywords: draft.include_keywords,
-            exclude_keywords: draft.exclude_keywords,
           }
         : undefined;
       await onApprove(edits);
@@ -119,7 +117,6 @@ export function PlanEditor({
           <h2 id="plan-title" className="font-display text-xl text-ink">
             Approve the search plan
           </h2>
-          <p className="text-sm text-muted">{plan.rationale}</p>
         </div>
       </div>
       <div className="space-y-5">
@@ -165,20 +162,6 @@ export function PlanEditor({
             max={600}
             step={10}
             onChange={(v) => set("target_postings", v)}
-          />
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <ChipInput
-            id="plan-include"
-            label="Include keywords"
-            values={draft.include_keywords}
-            onChange={(v) => set("include_keywords", v)}
-          />
-          <ChipInput
-            id="plan-exclude"
-            label="Exclude keywords"
-            values={draft.exclude_keywords}
-            onChange={(v) => set("exclude_keywords", v)}
           />
         </div>
         {(errors.length > 0 || error) && (

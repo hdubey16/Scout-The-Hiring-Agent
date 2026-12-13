@@ -15,10 +15,6 @@ export function money(value: number | null | undefined, currency: string): strin
   return sym ? `${sym}${n}` : `${currency} ${n}`;
 }
 
-export function pct(share: number | null | undefined, digits = 0): string {
-  return share == null ? "n/a" : `${(share * 100).toFixed(digits)}%`;
-}
-
 export function shortDate(iso: string | null | undefined): string {
   if (!iso) return "n/a";
   const d = new Date(iso);
@@ -33,20 +29,4 @@ export function clockTime(iso: string | undefined): string {
   return Number.isNaN(d.getTime())
     ? ""
     : d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-}
-
-/** Extract example options from a question like "Which kind: software, civil, or other?" */
-export function questionOptions(question: string): string[] {
-  const m = question.match(/:\s*([^?]+)\??\s*$/) ?? question.match(/\(([^)]+)\)/);
-  if (!m) return [];
-  const parts = m[1]
-    .split(/,|\bor\b/i)
-    .map((s) =>
-      s
-        .trim()
-        .replace(/^(e\.g\.|eg)\s*/i, "")
-        .replace(/[.?]$/, ""),
-    )
-    .filter((s) => s.length > 0 && s.length <= 30);
-  return parts.length >= 2 ? Array.from(new Set(parts)) : [];
 }

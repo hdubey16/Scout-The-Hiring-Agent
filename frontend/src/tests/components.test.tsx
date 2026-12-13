@@ -5,7 +5,6 @@ import { ClarifyCard } from "../components/ClarifyCard";
 import { ConfidencePill } from "../components/ConfidencePill";
 import { OutlookStamp } from "../components/OutlookStamp";
 import { validatePlan } from "../components/PlanEditor";
-import { questionOptions } from "../lib/utils";
 
 describe("ConfidencePill", () => {
   it.each(["High", "Medium", "Low"] as const)("renders %s with text, not colour alone", (level) => {
@@ -46,21 +45,14 @@ describe("OutlookStamp", () => {
 describe("ClarifyCard", () => {
   const questions = ["Which kind of engineer: software, civil, mechanical?", "City or whole state?"];
 
-  it("submits typed and chip answers", async () => {
+  it("submits one typed answer per question", async () => {
     const onSubmit = vi.fn();
     render(<ClarifyCard questions={questions} round={1} onSubmit={onSubmit} />);
     expect(screen.getByText(/Question round/)).toHaveTextContent("Question round 1 of 2");
-    await userEvent.click(screen.getByRole("button", { name: "software" }));
+    await userEvent.type(screen.getByLabelText(questions[0]), "software");
     await userEvent.type(screen.getByLabelText("City or whole state?"), "Whole state");
     await userEvent.click(screen.getByRole("button", { name: "Continue" }));
     expect(onSubmit).toHaveBeenCalledWith(["software", "Whole state"]);
-  });
-
-  it("skip sends empty answers so the agent records an assumption", async () => {
-    const onSubmit = vi.fn();
-    render(<ClarifyCard questions={questions} round={2} onSubmit={onSubmit} />);
-    await userEvent.click(screen.getByRole("button", { name: /Skip/ }));
-    expect(onSubmit).toHaveBeenCalledWith(["", ""]);
   });
 
   it("shows a send error and lets the user retry", async () => {
@@ -73,11 +65,6 @@ describe("ClarifyCard", () => {
 });
 
 describe("helpers", () => {
-  it("extracts example options from questions", () => {
-    expect(questionOptions("Which kind: software, civil, or other?")).toEqual(["software", "civil", "other"]);
-    expect(questionOptions("City or whole state?")).toEqual([]);
-  });
-
   it("validates plan edits like the backend schema", () => {
     const plan = {
       title_variants: [],
