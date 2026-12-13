@@ -1,0 +1,197 @@
+"""LLM provider factory and the validated structured-output helper.
+
+Role in the graph: every node that talks to a model goes through this module,
+so nodes never import a provider SDK. That gives us one place to
+(1) switch providers via env, (2) set temperature / reasoning effort per
+purpose, (3) enforce "Pydantic-validated or nothing" structured output with
+retries and a fallback model, and (4) swap in a fake model for tests.
+"""
+
+from __future__ import annotations
+
+import os
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field
+from typing import Generic, Literal, TypeVar
+
+from langchain_core.language_models import BaseChatModel
+from langchain_core.messages import BaseMessage, HumanMessage
+from pydantic import BaseModel, ValidationError
+
+from scout import config
+
+Purpose = Literal["extract", "plan", "agent", "write"]
+T = TypeVar("T", bound=BaseModel)
+
+# Test hook: a callable (purpose, role) -> model, role is "primary" or "fallback".
+ModelFactory = Callable[[str, str], BaseChatModel | None]
+_factory_override: ModelFactory | None = None
+
+
+def set_model_factory(factory: ModelFactory | None) -> None:
+    """Install (or clear, with None) a model factory. Used by tests and demos."""
+    global _factory_override
+    _factory_override = factory
+
+
+class LLMConfigError(RuntimeError):
+    """Raised at start-up when the configured provider cannot be built."""
+
+
+def _build(provider: str, model: str, purpose: str) -> BaseChatModel:
+    temperature = config.TEMPERATURE.get(purpose, 0.1)
+    effort = config.REASONING_EFFORT.get(purpose)
+    provider = provider.lower().strip()
+
+    if provider == "sarvam":
+        key = os.getenv("SARVAM_API_KEY", "").strip()
+        if not key:
+            raise LLMConfigError("SARVAM_API_KEY is not set. Add it to .env (see .env.example).")
+        if os.getenv("SARVAM_CLIENT", "sarvam_native") == "sarvam_openai":
+            # Documented fallback path: Sarvam's OpenAI-compatible endpoint.
+            from langchain_openai import ChatOpenAI
+
+            return ChatOpenAI(
+                model=model,
+                api_key=key,
+                base_url="https://api.sarvam.ai/v1",
+                temperature=temperature,
+                timeout=120,
+            )
+        from langchain_sarvam import ChatSarvam
+
+        kwargs: dict = {"model": model, "temperature": temperature, "sarvam_api_key": key}
+        if effort:
+            kwargs["reasoning_effort"] = effort
+        return ChatSarvam(**kwargs)
+
+    if provider == "openai":
+        from langchain_openai import ChatOpenAI
+
+        if not os.getenv("OPENAI_API_KEY"):
+            raise LLMConfigError("OPENAI_API_KEY is not set.")
+        return ChatOpenAI(model=model, temperature=temperature, timeout=120)
+
+    if provider == "anthropic":
+        try:
+            from langchain_anthropic import ChatAnthropic
+        except ImportError as exc:  # optional dependency
+            raise LLMConfigError("pip install langchain-anthropic to use Anthropic.") from exc
+        if not os.getenv("ANTHROPIC_API_KEY"):
+            raise LLMConfigError("ANTHROPIC_API_KEY is not set.")
+        return ChatAnthropic(model=model, temperature=temperature, timeout=120)
+
+    if provider == "gemini":
+        try:
+            from langchain_google_genai import ChatGoogleGenerativeAI
+        except ImportError as exc:  # optional dependency
+            raise LLMConfigError("pip install langchain-google-genai to use Gemini.") from exc
+        if not os.getenv("GOOGLE_API_KEY"):
+            raise LLMConfigError("GOOGLE_API_KEY is not set.")
+        return ChatGoogleGenerativeAI(model=model, temperature=temperature)
+
+    raise LLMConfigError(f"Unknown LLM_PROVIDER '{provider}'.")
+
+
+def get_model(purpose: Purpose) -> BaseChatModel:
+    """Primary chat model for a purpose."""
+    if _factory_override is not None:
+        model = _factory_override(purpose, "primary")
+        assert model is not None
+        return model
+    return _build(
+        os.getenv("LLM_PROVIDER", "sarvam"), os.getenv("LLM_MODEL", "sarvam-105b"), purpose
+    )
+
+
+def get_fallback_model(purpose: Purpose) -> BaseChatModel | None:
+    """Optional fallback model; None when not configured."""
+    if _factory_override is not None:
+        return _factory_override(purpose, "fallback")
+    provider = os.getenv("LLM_FALLBACK_PROVIDER", "").strip()
+    model = os.getenv("LLM_FALLBACK_MODEL", "").strip()
+    if not provider or not model:
+        return None
+    try:
+        return _build(provider, model, purpose)
+    except LLMConfigError:
+        return None
+
+
+def model_label() -> str:
+    """Human-readable model name for run notes."""
+    if _factory_override is not None:
+        return "fake-test-model"
+    label = f"{os.getenv('LLM_PROVIDER', 'sarvam')}:{os.getenv('LLM_MODEL', 'sarvam-105b')}"
+    fb = os.getenv("LLM_FALLBACK_MODEL", "").strip()
+    return f"{label} (fallback {os.getenv('LLM_FALLBACK_PROVIDER')}:{fb})" if fb else label
+
+
+def check_llm_config() -> None:
+    """Fail fast with a readable message (not a stack trace) on bad config."""
+    get_model("plan")
+
+
+@dataclass
+class StructuredResult(Generic[T]):  # noqa: UP046 - explicit Generic reads clearer
+    """Outcome of a structured call: a validated value or None plus error notes."""
+
+    value: T | None
+    errors: list[str] = field(default_factory=list)
+    model_role: str = "primary"
+
+
+def _attempt(model: BaseChatModel, schema: type[T], messages: list[BaseMessage]) -> T:
+    """One structured call. Raises ValueError with a readable reason on failure."""
+    runnable = model.with_structured_output(schema, method="function_calling", include_raw=True)
+    out = runnable.invoke(messages)
+    if out.get("parsing_error") is not None:
+        raise ValueError(str(out["parsing_error"]))
+    parsed = out.get("parsed")
+    if parsed is None:
+        raise ValueError(f"Model did not return a {schema.__name__} tool call.")
+    # Re-validate explicitly: some providers hand back dicts.
+    return parsed if isinstance(parsed, schema) else schema.model_validate(parsed)
+
+
+def structured_call(
+    schema: type[T],
+    messages: Sequence[BaseMessage],
+    purpose: Purpose,
+    *,
+    retries: int = config.STRUCTURED_RETRIES,
+) -> StructuredResult[T]:
+    """Call the model for a Pydantic object, never crashing.
+
+    Order: primary model (1 + ``retries`` attempts, each retry appends the
+    validation error so the model can fix it) -> fallback model (same loop)
+    -> give up and return ``value=None`` with every error recorded. The
+    calling node decides how to degrade.
+    """
+    errors: list[str] = []
+    for role in ("primary", "fallback"):
+        try:
+            model = get_model(purpose) if role == "primary" else get_fallback_model(purpose)
+        except LLMConfigError as exc:
+            errors.append(f"{role} model unavailable: {exc}")
+            continue
+        if model is None:
+            continue
+        convo = list(messages)
+        for attempt in range(retries + 1):
+            try:
+                return StructuredResult(_attempt(model, schema, convo), errors, role)
+            except (ValidationError, ValueError) as exc:
+                reason = str(exc)[:800]
+                errors.append(f"{schema.__name__} {role} attempt {attempt + 1}: invalid ({reason})")
+                convo = [
+                    *convo,
+                    HumanMessage(
+                        f"Your previous answer failed validation: {reason}\n"
+                        f"Call the {schema.__name__} tool again with corrected arguments."
+                    ),
+                ]
+            except Exception as exc:  # network / provider errors
+                msg = f"{schema.__name__} {role} attempt {attempt + 1}: error ({exc!r})"
+                errors.append(msg[:900])
+    return StructuredResult(None, errors, "none")
