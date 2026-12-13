@@ -46,8 +46,6 @@ def test_every_node_reachable_from_start_and_reaches_end():
 
 # Input fields are written by callers (CLI / API), not by nodes.
 INPUT_FIELDS = {"raw_request", "user_id", "thread_id", "plan_approval"}
-# Known gap, awaiting a decision: intake writes `ambiguities`, nothing reads it yet.
-PENDING = {"ambiguities"}
 
 
 def test_every_state_field_is_written_and_read():
@@ -56,8 +54,6 @@ def test_every_state_field_is_written_and_read():
         writes = re.search(rf'"{field}"\s*:', code) or field in INPUT_FIELDS
         # .get("f") / ["f"] / a ("node", "f") lookup table entry (api/runs.visited_nodes)
         reads = re.search(rf'(?:\.get\(|\[|", )"{field}"', code)
-        if field in PENDING:
-            continue
         assert writes, f"state field {field!r} is never written"
         assert reads, f"state field {field!r} is never read"
 

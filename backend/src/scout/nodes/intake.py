@@ -44,7 +44,7 @@ def intake(state: AgentState, runtime: Runtime) -> dict[str, Any]:
     """Parse the request and decide whether to ask the user anything.
 
     Reads: raw_request, clarifications, clarify_rounds, assumptions, user_id (+ Store prefs).
-    Writes: request, ambiguities, pending_questions, assumptions, errors.
+    Writes: request, pending_questions, assumptions, errors.
     Why: a single place that understands the request. On re-entry after
     ``clarify`` it re-reads the original text plus every answer, so the
     request always reflects the latest information.
@@ -119,7 +119,6 @@ def intake(state: AgentState, runtime: Runtime) -> dict[str, Any]:
 
     return {
         "request": request,
-        "ambiguities": ambiguities,
         "pending_questions": questions,
         "assumptions": [a for a in dict.fromkeys(new_assumptions) if a not in existing],
         "errors": errors,

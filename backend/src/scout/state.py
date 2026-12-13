@@ -107,8 +107,6 @@ class AgentState(TypedDict, total=False):
     request: ParsedRequest
     """Structured reading of the request (role, location, country, seniority...).
     Rewritten by ``intake`` each time it runs, so it always reflects the latest answers."""
-    ambiguities: list[str]
-    """What intake judged unclear in its latest pass, each with a reason."""
     pending_questions: list[str]
     """1-3 questions intake wants asked. Empty means 'no need to pause'."""
     clarifications: Annotated[list[QA], operator.add]

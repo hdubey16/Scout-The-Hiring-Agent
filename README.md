@@ -121,7 +121,6 @@ and checks the LLM's output.
 |---|---|---|
 | `raw_request` | `str` | The user's original text, never modified |
 | `request` | `ParsedRequest` | Structured request; rewritten by every intake pass |
-| `ambiguities` | `list[str]` | What intake found unclear in its latest pass |
 | `pending_questions` | `list[str]` | Questions for `clarify`; empty means don't pause |
 | `clarifications` | `list[QA]`, `operator.add` | Every question and answer (feeds run notes) |
 | `clarify_rounds` | `int` | Pauses so far, capped at 2 |
