@@ -12,7 +12,7 @@ from scout import config, llm
 from tests.fakes import default_responders, install_adzuna, install_model
 from tests.test_graph import ambiguous_intake
 
-APP = str(Path(__file__).resolve().parents[1] / "app.py")
+APP = str(Path(__file__).resolve().parents[2] / "frontend" / "app.py")
 
 
 @pytest.fixture(autouse=True)

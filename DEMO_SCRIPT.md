@@ -13,24 +13,24 @@ the live run. Have `docs/graph.md` open in a Markdown preview, plus an editor an
 > twice? The `compute_stats` → `analyze_batch` fan-out is a `Send` map-reduce for skill
 > extraction."
 
-**2. The state (20 s)**: open `src/scout/state.py`.
+**2. The state (20 s)**: open `backend/src/scout/state.py`.
 > "One typed state. Every field is documented. The interesting ones are the reducers:
 > `postings` uses my own dedupe reducer, merging by Adzuna id and then by normalised
 > title + company + location to catch cross-posts. `batch_results` uses `operator.add`, so
 > parallel batches can all append."
 
-**3. Clarify and resume (25 s)**: open `src/scout/nodes/intake.py`, scroll to `clarify`.
+**3. Clarify and resume (25 s)**: open `backend/src/scout/nodes/intake.py`, scroll to `clarify`.
 > "Questions are generated in `intake`. This node only calls `interrupt()`. That matters
 > because LangGraph re-runs a node from the top when it resumes, so an LLM call here would
 > run twice. The checkpointer is SQLite, so I can resume even after restarting the process."
 
-**4. The tool (20 s)**: open `src/scout/tools/adzuna.py` at `@tool("search_jobs", ...)`.
+**4. The tool (20 s)**: open `backend/src/scout/tools/adzuna.py` at `@tool("search_jobs", ...)`.
 > "It's a real `@tool` bound to the model, and the model decides the queries. Note
 > `response_format="content_and_artifact"`: the model gets a one-line summary, and the 50
 > postings ride along as the artifact. Retries honour `Retry-After`, there's a throttle and a
 > 24-hour cache, and errors come back as text instead of crashing."
 
-**5. Python vs LLM (15 s)**: show `src/scout/analysis/salary.py`, then `validate.py`.
+**5. Python vs LLM (15 s)**: show `backend/src/scout/analysis/salary.py`, then `validate.py`.
 > "Every number is computed here in plain Python with unit tests: predicted salaries
 > excluded, periods annualised, outliers dropped. The writer LLM only sees these facts, and
 > this validator rejects any number in its prose that doesn't trace back to them."

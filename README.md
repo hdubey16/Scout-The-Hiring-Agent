@@ -7,7 +7,7 @@ If the request is ambiguous, it pauses to ask 1–3 questions. It fetches live p
 Adzuna API through a tool the model drives, computes every statistic in plain Python, and has an
 LLM write the prose under a validator that rejects any number it cannot trace back to the data.
 
-**Example brief:** see [`samples/`](samples/) for two full briefs generated with the real APIs
+**Example brief:** see [`backend/samples/`](backend/samples/) for two full briefs generated with the real APIs
 (each with `brief.md`, `brief.json`, `postings.csv`, `questions.json` and `run_log.txt`).
 
 Excerpt from the real Bangalore sample (generated, not hand-written):
@@ -84,10 +84,10 @@ and checks the LLM's output.
 | `merge_skills` | small | Alias map, then validated LLM synonym merges, then **unique postings per skill**. Excludes postings the LLM flags as off-role and recomputes stats. |
 | `assess_outlook` | no | Deterministic Favourable / Competitive / Hard-to-fill rule. |
 | `write_brief` | yes | The LLM sees only computed facts. Python validates every number, recomputes confidence, and fills the outlook label, salary band, evidence ids and run notes. |
-| `render_markdown` | no | Writes `brief.md`, `brief.json` and `postings.csv` to `outputs/<thread_id>/`. |
+| `render_markdown` | no | Writes `brief.md`, `brief.json` and `postings.csv` to `backend/outputs/<thread_id>/`. |
 | `save_preferences` | no | Writes currency and last location to the Store under `("preferences", user_id)`. |
 
-### State (`src/scout/state.py`)
+### State (`backend/src/scout/state.py`)
 
 | Field | Type / reducer | Purpose |
 |---|---|---|
@@ -129,7 +129,7 @@ cp .env.example .env                                     # then fill in the keys
 - **Sarvam key:** create an API key in the Sarvam AI dashboard and set `SARVAM_API_KEY`.
 - **Adzuna keys (free):** register at <https://developer.adzuna.com>, create an app, and set
   `ADZUNA_APP_ID` and `ADZUNA_APP_KEY`.
-- Check the model works: `python scripts/smoke_llm.py` (plain prompt, tool call, structured output).
+- Check the model works: `python backend/scripts/smoke_llm.py` (plain prompt, tool call, structured output).
 
 ## How to run
 
@@ -138,8 +138,8 @@ python -m scout.cli "Data Analyst, Bangalore"                 # interactive
 python -m scout.cli "Engineer, Texas" --non-interactive "Software engineer|Whole state"
 python -m scout.cli "Data Analyst, Pune" --approve-plan --user-id alice --currency USD
 python -m scout.cli --thread-id <id>                          # resume a paused run after a restart
-streamlit run app.py                                          # web UI
-python scripts/generate_samples.py                            # regenerate samples/ (real APIs)
+streamlit run frontend/app.py                                          # web UI
+python backend/scripts/generate_samples.py                            # regenerate samples/ (real APIs)
 pytest -q && ruff check . && ruff format --check .            # tests and lint
 ```
 
@@ -162,7 +162,7 @@ stack trace.
 | `BATCH_SIZE` | `50` | Postings per skill-extraction batch |
 | `PLAN_APPROVAL` | `0` | `1` adds the plan-approval pause |
 
-Fixed thresholds live in [`src/scout/config.py`](src/scout/config.py): 12 tool calls per
+Fixed thresholds live in [`backend/src/scout/config.py`](backend/src/scout/config.py): 12 tool calls per
 round, 5 pages per query, 2 clarification rounds, 3 fetch rounds, salary period bands per
 currency, 1.5×IQR outliers, `n ≥ 5` for salary stats, and the confidence and outlook thresholds
 below.
@@ -259,7 +259,7 @@ evidence describes a different market from the one requested, so it can never be
   and `thread_id`; `SearchPlan.location_variants`, `title_only` and `distance_km`;
   `Posting.relevant` and `relevance_reason`; `Recommendations.next_steps` (used for the
   zero-data path); `MarketBrief.stats` and `top_skills` (for the snapshot tables).
-- **Tests use a custom `ScriptedModel`** (`tests/fakes.py`) instead of `GenericFakeChatModel`,
+- **Tests use a custom `ScriptedModel`** (`backend/tests/fakes.py`) instead of `GenericFakeChatModel`,
   because the built-in fakes don't implement `bind_tools`, which both structured output and
   the tool loop need. It answers according to which schema is bound, and it goes through
   LangChain's real `PydanticToolsParser` path.
@@ -286,10 +286,10 @@ evidence describes a different market from the one requested, so it can never be
 
 ## Deployment (Streamlit Community Cloud)
 
-1. Push the repo to GitHub (`.env`, `.scout/`, `.cache/` and `outputs/` are git-ignored).
-2. In Streamlit Cloud, choose **New app**, point it at `app.py`, and pick Python 3.12.
+1. Push the repo to GitHub (`.env`, `backend/.scout/`, `backend/.cache/` and `backend/outputs/` are git-ignored).
+2. In Streamlit Cloud, choose **New app**, point it at `frontend/app.py`, and pick Python 3.12.
 3. Under **Settings → Secrets**, add the same keys as `.env` (TOML format, e.g.
-   `SARVAM_API_KEY = "..."`). `app.py` copies `st.secrets` into the environment before
+   `SARVAM_API_KEY = "..."`). `frontend/app.py` copies `st.secrets` into the environment before
    importing the agent.
 4. Cloud storage is ephemeral: the SQLite checkpoint and cache survive reruns within a session
    container, but not redeploys.
@@ -297,21 +297,29 @@ evidence describes a different market from the one requested, so it can never be
 ## Repository map
 
 ```
-app.py                     Streamlit UI
-scripts/smoke_llm.py       3-check LLM smoke test
-scripts/generate_samples.py  real-API samples + postings.csv cross-check
-src/scout/config.py        every threshold
-src/scout/llm.py           provider factory + validated structured calls
-src/scout/state.py         AgentState + reducers
-src/scout/schemas.py       Pydantic models
-src/scout/prompts.py       every prompt
-src/scout/graph.py         StateGraph assembly + checkpointer
-src/scout/routing.py       pure conditional edges
-src/scout/tools/adzuna.py  @tool, HTTP, retries, throttle, cache
-src/scout/nodes/           intake, plan, fetch, analyze, brief
-src/scout/analysis/        relevance, salary, demand, skills, outlook
-src/scout/validate.py      number-traceability validator
-src/scout/render.py        Markdown / JSON / CSV
-src/scout/memory.py        LangGraph Store helpers
-tests/                     unit, graph, integration and Streamlit tests (fake LLM, mocked HTTP)
+frontend/
+  app.py                     Streamlit UI (imports the agent package directly)
+backend/
+  pyproject.toml             the `scout` package (installed with pip install -e ./backend)
+  src/scout/config.py        every threshold
+  src/scout/llm.py           provider factory + validated structured calls
+  src/scout/state.py         AgentState + reducers
+  src/scout/schemas.py       Pydantic models
+  src/scout/prompts.py       every prompt
+  src/scout/graph.py         StateGraph assembly + checkpointer
+  src/scout/routing.py       pure conditional edges
+  src/scout/tools/adzuna.py  @tool, HTTP, retries, throttle, cache
+  src/scout/nodes/           intake, plan, fetch, analyze, brief
+  src/scout/analysis/        relevance, salary, demand, skills, outlook
+  src/scout/validate.py      number-traceability validator
+  src/scout/render.py        Markdown / JSON / CSV
+  src/scout/memory.py        LangGraph Store helpers
+  src/scout/cli.py           command-line interface
+  scripts/                   smoke_llm.py, generate_samples.py
+  data/skill_aliases.json    hand-written skill alias map
+  samples/                   the two real-API sample briefs
+  tests/                     unit, graph, integration and Streamlit tests
+docs/graph.md                generated graph diagrams
+requirements.txt             pinned dependencies (root, for Streamlit Cloud)
+.env / .env.example          configuration (root; .env is git-ignored)
 ```
