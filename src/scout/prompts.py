@@ -95,10 +95,14 @@ The requested role is: {role}.
 
 For EACH posting in the input return one item with:
 - posting_id: copied exactly;
-- skills: skills, tools, technologies, certifications and notable soft skills that the text
-  actually mentions, written as in the text (e.g. "SQL", "Power BI", "stakeholder
-  management"). Do not infer skills that are not written. Descriptions are truncated, so a
-  short or empty list is fine;
+- skills: EVERY skill, tool, technology, platform, method, certification or domain
+  expertise named anywhere in the title or description, written as in the text. Be thorough:
+  most postings name at least a few. Example: "Design ETL pipelines on AWS, write SQL, build
+  Power BI dashboards, work with stakeholders" -> ["ETL", "AWS", "SQL", "Power BI",
+  "dashboards", "stakeholder management"]. Do not add skills that are not written; return an
+  empty list only if the text truly names none. NOT skills: job titles ("Software Engineer"),
+  company or team names, departments, benefits, locations, or generic words ("Office",
+  "Testing team", "end-to-end support");
 - is_relevant: false only if the posting is clearly a different job from the requested role;
 - seniority_signal: e.g. "senior" if the posting clearly states it, else null.
 Return batch_index unchanged."""

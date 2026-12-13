@@ -32,7 +32,12 @@ def _format_qa(qas: list[QA]) -> str:
 def _fallback_request(raw: str) -> ParsedRequest:
     """Degraded parse when every LLM attempt failed: 'Role, Location' split on a comma."""
     role, _, location = raw.partition(",")
-    return ParsedRequest(role=role.strip() or raw.strip(), location=location.strip() or "unknown")
+    return ParsedRequest(
+        role=role.strip() or raw.strip(),
+        location=location.strip() or "unknown",
+        country_code=None,
+        location_scope="unknown",
+    )
 
 
 def intake(state: AgentState, runtime: Runtime) -> dict[str, Any]:

@@ -16,7 +16,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 Seniority = Literal["intern", "junior", "mid", "senior", "lead", "any"]
 WorkMode = Literal["remote", "hybrid", "on-site", "any"]
@@ -37,13 +37,11 @@ class ParsedRequest(BaseModel):
         description="Location as a searchable place name, e.g. 'Bangalore' or 'Texas'."
     )
     country_code: str | None = Field(
-        default=None,
-        description="ISO 3166-1 alpha-2 code in lower case for the location's country, e.g. "
-        "'in', 'us', 'gb'. Null if you genuinely cannot tell.",
+        description="REQUIRED. ISO 3166-1 alpha-2 code in lower case for the location's "
+        "country, e.g. 'in', 'us', 'gb'. Null if you genuinely cannot tell.",
     )
     location_scope: Literal["city", "region", "country", "unknown"] = Field(
-        default="unknown",
-        description="Whether the location is a city, a region/state, or a whole country.",
+        description="REQUIRED. Whether the location is a city, a region/state, or a whole country.",
     )
     seniority: Seniority = Field(
         default="any", description="Seniority level if stated; otherwise 'any'."
@@ -56,6 +54,14 @@ class ParsedRequest(BaseModel):
     notes: str | None = Field(
         default=None, description="Any other constraint the user stated, in a few words."
     )
+
+    @field_validator("country_code", "currency", "notes", mode="before")
+    @classmethod
+    def _null_strings(cls, v):
+        """Real runs: the model sent the string "NULL" instead of JSON null."""
+        if isinstance(v, str) and v.strip().lower() in {"", "null", "none", "n/a"}:
+            return None
+        return v
 
 
 class IntakeResult(BaseModel):
@@ -162,9 +168,9 @@ class PostingSkills(BaseModel):
 
     posting_id: str = Field(description="The exact id of the posting, copied from the input.")
     skills: list[str] = Field(
-        default_factory=list,
-        description="Skills, tools and technologies as written in the posting (e.g. 'SQL', "
-        "'Power BI', 'stakeholder management'). Only skills actually mentioned. No duplicates.",
+        description="REQUIRED. Skills, tools and technologies as written in the posting "
+        "(e.g. 'SQL', 'Power BI', 'stakeholder management'). Only skills actually mentioned. "
+        "No duplicates.",
     )
     is_relevant: bool = Field(
         default=True,

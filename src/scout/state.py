@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import operator
 import re
-from typing import Annotated, Any, TypedDict
+from typing import Annotated, Any, NotRequired, TypedDict
 
 from langchain_core.messages import AnyMessage
 from langgraph.graph.message import add_messages
@@ -43,6 +43,19 @@ def posting_fingerprint(p: Posting) -> str:
     return f"{norm(p.title)}|{norm(p.company)}|{norm(p.location)}"
 
 
+def template_fingerprint(p: Posting) -> str | None:
+    """Third key: the same ad text posted by one employer in several cities.
+
+    Real runs showed one employer posting an identical ad in 12 Texas cities,
+    which inflated skill and salary counts. Unknown employers or empty text are
+    not matched, to avoid merging genuinely different ads.
+    """
+    if not p.description.strip() or p.company in ("", "Unknown"):
+        return None
+    norm = lambda s: " ".join(_PUNCT.sub(" ", s.lower()).split())  # noqa: E731
+    return f"{norm(p.company)}|{norm(p.title)}|{norm(p.description)[:200]}"
+
+
 def dedupe_postings(
     existing: list[Posting] | None, new: list[Posting | dict[str, Any]] | None
 ) -> list[Posting]:
@@ -50,23 +63,28 @@ def dedupe_postings(
 
     * Same id  -> replace in place (lets nodes re-emit a posting with updated
       relevance flags without creating a duplicate).
-    * Same fingerprint, different id -> cross-posted duplicate, dropped.
+    * Same fingerprint (title|company|location) or same template
+      (company|title|first 200 chars of text), different id -> cross-posted
+      duplicate, dropped.
     * Otherwise -> appended.
     Order is preserved so outputs are deterministic.
     """
     merged = list(existing or [])
     by_id = {p.id: i for i, p in enumerate(merged)}
     prints = {posting_fingerprint(p): p.id for p in merged}
+    prints |= {t: p.id for p in merged if (t := template_fingerprint(p))}
     for item in new or []:
         p = item if isinstance(item, Posting) else Posting.model_validate(item)
         if p.id in by_id:
             merged[by_id[p.id]] = p
             continue
-        fp = posting_fingerprint(p)
-        if fp in prints:
+        fp, tp = posting_fingerprint(p), template_fingerprint(p)
+        if fp in prints or (tp and tp in prints):
             continue
         by_id[p.id] = len(merged)
         prints[fp] = p.id
+        if tp:
+            prints[tp] = p.id
         merged.append(p)
     return merged
 
@@ -156,3 +174,4 @@ class BatchInput(TypedDict):
     batch_index: int
     batch: list[dict[str, str]]
     role: str
+    id_map: NotRequired[dict[str, str]]  # local id -> Adzuna id

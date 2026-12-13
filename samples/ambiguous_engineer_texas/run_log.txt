@@ -1,0 +1,21 @@
+thread_id: sample-ambiguous_engineer_texas-20261213165800
+  - intake
+
+I need a little more detail (round 1):
+  ? Which kind of engineer: software, civil, mechanical, electrical?
+    > Software engineer
+  - clarify
+  - intake
+  - plan_search
+  - fetch_agent
+  - tools
+  - fetch_agent
+  - collect_postings
+  - compute_stats
+  - analyze_batch
+  - analyze_batch
+  - merge_skills
+  - assess_outlook
+  - write_brief
+  - render_markdown
+  - save_preferences

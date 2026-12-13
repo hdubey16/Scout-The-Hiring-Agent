@@ -28,6 +28,10 @@ from scout.graph import build_graph, default_persistence
 from scout.tools.adzuna import AdzunaAuthError, credentials
 
 
+class ThreadInUseError(ValueError):
+    """A new request was given for a thread_id that already holds a run."""
+
+
 class AnswerFeed:
     """Supplies answers to interrupts: scripted (non-interactive) or from stdin."""
 
@@ -87,6 +91,12 @@ def run(
     print(f"thread_id: {thread_id}")
 
     snapshot = graph.get_state(cfg)
+    if request and snapshot.values:
+        # A new request on a used thread would silently inherit its old answers.
+        raise ThreadInUseError(
+            f"thread '{thread_id}' already has a run; omit the request to resume it, "
+            "or use a new --thread-id."
+        )
     if request:
         next_input: Any = {"raw_request": request, "user_id": user_id, "thread_id": thread_id}
     elif snapshot.interrupts:
@@ -154,13 +164,17 @@ def main(argv: list[str] | None = None) -> int:
         request = f"{request} ({'; '.join(extras)})"
     answers = args.non_interactive.split("|") if args.non_interactive is not None else None
 
-    state, _ = run(
-        request,
-        thread_id=args.thread_id,
-        user_id=args.user_id,
-        plan_approval=args.approve_plan or None,
-        answers=answers,
-    )
+    try:
+        state, _ = run(
+            request,
+            thread_id=args.thread_id,
+            user_id=args.user_id,
+            plan_approval=args.approve_plan or None,
+            answers=answers,
+        )
+    except ThreadInUseError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 2
     print("\n" + (state.get("brief_markdown") or "(no brief produced)"))
     if state.get("output_dir"):
         print(f"\nSaved to: {state['output_dir']}")

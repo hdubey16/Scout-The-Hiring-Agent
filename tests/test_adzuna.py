@@ -138,3 +138,36 @@ def test_title_only_and_distance_params(monkeypatch):
 def test_model_schema_hides_injected_state():
     props = adzuna.search_jobs.tool_call_schema.model_json_schema()["properties"]
     assert "state" not in props and {"what", "country", "page"} <= set(props)
+
+
+def test_null_strings_from_model_are_coerced(monkeypatch):
+    """Regression: Sarvam sent distance_km="null", which failed validation."""
+    calls = _install(
+        monkeypatch, lambda r, n: httpx.Response(200, json={"count": 0, "results": []})
+    )
+    content, _ = _call(distance_km="null", where="None")
+    assert content.startswith("OK")
+    params = calls[0].url.params
+    assert "distance" not in params and "where" not in params
+
+
+def test_cache_only_mode_never_calls_api(monkeypatch):
+    monkeypatch.setenv("ADZUNA_CACHE", "1")
+    monkeypatch.setenv("ADZUNA_CACHE_ONLY", "1")
+    calls = _install(
+        monkeypatch, lambda r, n: httpx.Response(200, json={"count": 1, "results": [RAW]})
+    )
+    content, _ = _call()
+    assert "cache-only" in content and calls == []
+    monkeypatch.setenv("ADZUNA_CACHE_ONLY", "0")
+    _call()  # fills the cache
+    monkeypatch.setenv("ADZUNA_CACHE_ONLY", "1")
+    assert _call()[0].startswith("OK") and len(calls) == 1
+
+
+def test_redirect_url_drops_tracking_params_with_app_id():
+    """Regression: utm_source carried our ADZUNA_APP_ID into postings.csv."""
+    raw = RAW | {
+        "redirect_url": "https://www.adzuna.in/details/1?utm_medium=api&utm_source=abc123&x=1"
+    }
+    assert adzuna.normalise(raw, "q").url == "https://www.adzuna.in/details/1?x=1"

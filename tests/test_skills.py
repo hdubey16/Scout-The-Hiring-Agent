@@ -128,3 +128,47 @@ def test_llm_off_role_flags_update_denominators(monkeypatch):
     assert out["relevant_count"] == 30 and out["stats"].relevant_count == 30
     assert out["skills"][0].share <= 1.0
     assert any("different role" in a for a in out["assumptions"])
+
+
+def test_omitted_skills_key_triggers_retry_not_silent_empty():
+    """Regression: Sarvam omitted optional fields; `skills` is now required."""
+    r = default_responders()
+    attempts = {"n": 0}
+
+    def extract(m):
+        attempts["n"] += 1
+        b = batch_json(m)
+        if attempts["n"] == 1:  # first answer leaves out "skills"
+            return {"batch_index": b["batch_index"], "items": [{"posting_id": "a"}]}
+        return {"batch_index": b["batch_index"], "items": [{"posting_id": "a", "skills": ["SQL"]}]}
+
+    r["BatchSkills"] = extract
+    install_model(r)
+    batch = [{"id": "a", "title": "t", "company": "c", "description": "SQL"}]
+    out = analyze_batch({"batch_index": 0, "batch": batch, "role": "Data Analyst"})
+    assert attempts["n"] == 2 and out["batch_results"][0].items[0].skills == ["SQL"]
+
+
+def test_llm_merge_and_spelling_share_one_display_name():
+    """Regression: 'business intelligence' and 'Business Intelligence' were split."""
+    per = {"1": ["business intelligence"], "2": ["Business Intelligence"], "3": ["BI tools"]}
+    canon, _ = canonicalise(per, {"bi tools": "Business Intelligence"})
+    assert canon["1"] == canon["2"] == canon["3"] and len(canon["1"]) == 1
+
+
+def test_generic_terms_dropped():
+    canon, _ = canonicalise({"1": ["data", "Engineering", "SQL", "system architecture"]})
+    assert canon["1"] == {"SQL", "system architecture"}
+
+
+def test_fan_out_uses_short_ids_and_maps_back(monkeypatch):
+    from scout.nodes.analyze import fan_out_batches
+    from scout.schemas import ParsedRequest, Posting
+
+    ps = [Posting(id=f"600{i:07d}", title="Data Analyst", description="SQL") for i in range(3)]
+    req = ParsedRequest(role="Data Analyst", location="x", country_code="in", location_scope="city")
+    send = fan_out_batches({"postings": ps, "request": req})[0]
+    assert [p["id"] for p in send.arg["batch"]] == ["p0", "p1", "p2"]
+    install_model(default_responders())
+    out = analyze_batch(send.arg)
+    assert {i.posting_id for i in out["batch_results"][0].items} == {p.id for p in ps}

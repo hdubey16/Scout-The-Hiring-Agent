@@ -360,7 +360,7 @@ def write_brief(state: AgentState) -> dict[str, Any]:
     insights: list[Insight] = []
     for ins in kept:
         behind = ins.postings_behind
-        if behind not in allowed or behind > stats.relevant_count:
+        if behind > stats.relevant_count:
             fixed = expected_postings_behind(ins, stats, skills)
             errors.append(f"validator: postings_behind {behind} -> {fixed} for '{ins.text[:50]}'")
             behind = fixed

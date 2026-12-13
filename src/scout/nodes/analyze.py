@@ -72,17 +72,24 @@ def fan_out_batches(state: AgentState) -> list[Send] | str:
     size = max(1, config.BATCH_SIZE)
     sends = []
     for i in range(0, len(relevant), size):
+        # Short local ids ("p0".."p49"): long Adzuna ids got mangled by the model in
+        # real runs. analyze_batch maps them back via id_map.
+        chunk = relevant[i : i + size]
         batch = [
             {
-                "id": p.id,
+                "id": f"p{j}",
                 "title": p.title,
                 "company": p.company,
                 "description": p.description[:DESC_CHARS],
             }
-            for p in relevant[i : i + size]
+            for j, p in enumerate(chunk)
         ]
+        id_map = {f"p{j}": p.id for j, p in enumerate(chunk)}
         sends.append(
-            Send("analyze_batch", BatchInput(batch_index=i // size, batch=batch, role=role))
+            Send(
+                "analyze_batch",
+                BatchInput(batch_index=i // size, batch=batch, role=role, id_map=id_map),
+            )
         )
     return sends
 
@@ -112,11 +119,12 @@ def analyze_batch(payload: BatchInput) -> dict[str, Any]:
         return {"batch_results": [BatchSkills(batch_index=idx, items=[])], "errors": errors}
 
     known = set(ids)
+    id_map = payload.get("id_map") or {i: i for i in ids}
     items, seen = [], set()
     for item in result.value.items:
         if item.posting_id in known and item.posting_id not in seen:
-            items.append(item)
             seen.add(item.posting_id)
+            items.append(item.model_copy(update={"posting_id": id_map[item.posting_id]}))
     unknown = len(result.value.items) - len(items)
     missing = known - seen
     if unknown:
@@ -150,14 +158,21 @@ def merge_skills(state: AgentState) -> dict[str, Any]:
         ]
         relevant = [p for p in relevant if p.id not in off_role]
         stats, _ = _stats_for(state, relevant)
+        notes = [
+            f"{len(changed)} postings matched the title filter but the LLM judged them a "
+            "different role; they were excluded from all statistics."
+        ]
+        if len(relevant) < config.MIN_RELEVANT:
+            notes.append(
+                f"Evidence is thin: only {len(relevant)} relevant postings remain after the "
+                f"LLM relevance check (target minimum {config.MIN_RELEVANT}); findings are low "
+                "confidence."
+            )
         update |= {
             "postings": changed,
             "relevant_count": len(relevant),
             "stats": stats,
-            "assumptions": [
-                f"{len(changed)} postings matched the title filter but the LLM judged them a "
-                "different role; they were excluded from all statistics."
-            ],
+            "assumptions": notes,
         }
 
     llm_map: dict[str, str] = {}

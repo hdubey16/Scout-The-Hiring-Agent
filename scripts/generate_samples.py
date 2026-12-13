@@ -14,6 +14,7 @@ import json
 import shutil
 import sys
 from collections import Counter
+from datetime import UTC, datetime
 from pathlib import Path
 
 from scout.cli import preflight, run
@@ -68,7 +69,8 @@ def main() -> int:
         print(f"\n=== {name}: {request!r} ===")
         log = io.StringIO()
         with contextlib.redirect_stdout(Tee(sys.stdout, log)):
-            state, transcript = run(request, thread_id=f"sample-{name}", answers=answers)
+            thread = f"sample-{name}-{datetime.now(UTC):%Y%m%d%H%M%S}"
+            state, transcript = run(request, thread_id=thread, answers=answers)
         dest = root / name
         if dest.exists():
             shutil.rmtree(dest)

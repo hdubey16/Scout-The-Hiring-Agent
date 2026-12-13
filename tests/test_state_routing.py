@@ -23,7 +23,9 @@ PLAN = SearchPlan(
     include_keywords=["analytics"],
     rationale="t",
 )
-REQ_IN = ParsedRequest(role="Data Analyst", location="Pune", country_code="in")
+REQ_IN = ParsedRequest(
+    role="Data Analyst", location="Pune", country_code="in", location_scope="city"
+)
 
 
 # --- reducer ------------------------------------------------------------------
@@ -86,3 +88,28 @@ def test_relevance_rules():
     assert not is_relevant(P("4", title="Data Engineer"), PLAN)[0]
     assert not is_relevant(P("5", title="Senior Data Analyst"), PLAN, "intern")[0]
     assert not is_relevant(P("6", title="Data Analyst Intern"), PLAN, "senior")[0]
+
+
+def test_dedupe_same_ad_in_many_cities():
+    """Regression: one employer's identical ad in 12 Texas cities counted 12 times."""
+    ad = dict(title="Data Analyst", company="Acme", description="Same template text " * 5)
+    out = dedupe_postings(
+        [],
+        [
+            P(
+                str(i),
+                location=f"City {i}",
+                **{k: v for k, v in ad.items() if k not in ("title", "company")},
+                title=ad["title"],
+                company=ad["company"],
+            )
+            for i in range(5)
+        ],
+    )
+    assert len(out) == 1
+    other = P("9", location="City 9", description="A different role entirely " * 5)
+    assert len(dedupe_postings(out, [other])) == 2
+    unknown = [
+        P(str(20 + i), company="Unknown", location=f"C{i}", description="x " * 50) for i in range(3)
+    ]
+    assert len(dedupe_postings([], unknown)) == 3  # unknown employers never template-merged

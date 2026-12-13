@@ -92,3 +92,16 @@ def test_sqlite_store_roundtrip(tmp_path):
     memory.save_prefs(store, "u", {"currency": "GBP"})
     again = memory.open_store(tmp_path / "s.sqlite")
     assert memory.load_prefs(again, "u")["currency"] == "GBP"
+
+
+def test_null_string_currency_is_ignored():
+    """Regression: the model returned currency "NULL", which was saved and re-applied."""
+    from scout.schemas import ParsedRequest
+
+    r = ParsedRequest(
+        role="x", location="y", country_code="NULL", location_scope="city", currency="null"
+    )
+    assert r.currency is None and r.country_code is None
+    store = InMemoryStore()
+    store.put(("preferences", "u"), "prefs", {"currency": "NULL", "last_location": "Pune"})
+    assert memory.load_prefs(store, "u") == {"last_location": "Pune"}

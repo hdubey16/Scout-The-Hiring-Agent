@@ -32,7 +32,14 @@ def load_prefs(store: BaseStore | None, user_id: str | None) -> dict[str, Any]:
     if store is None or not user_id:
         return {}
     item = store.get((NAMESPACE, user_id), KEY)
-    return dict(item.value) if item else {}
+    if not item:
+        return {}
+    # Ignore placeholder values that older runs may have saved (e.g. "NULL").
+    return {
+        k: v
+        for k, v in item.value.items()
+        if not (isinstance(v, str) and v.strip().lower() in {"", "null", "none"})
+    }
 
 
 def save_prefs(store: BaseStore | None, user_id: str | None, prefs: dict[str, Any]) -> None:

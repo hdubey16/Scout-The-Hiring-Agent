@@ -122,3 +122,11 @@ def test_cross_posted_duplicates_are_merged(monkeypatch):
     state, _ = cli.run("Data Analyst, Bangalore", thread_id="it-dupes")
     assert state["total_fetched"] == 82  # 2 variants x 41 raw results
     assert len(state["postings"]) == 40 and state["relevant_count"] == 40
+
+
+def test_new_request_on_used_thread_is_refused(monkeypatch, capsys):
+    install_model(default_responders())
+    install_adzuna(monkeypatch, per_query=60)
+    assert cli.main(["Data Analyst, Bangalore", "--thread-id", "reuse"]) == 0
+    assert cli.main(["Engineer, Texas", "--thread-id", "reuse"]) == 2
+    assert "already has a run" in capsys.readouterr().err

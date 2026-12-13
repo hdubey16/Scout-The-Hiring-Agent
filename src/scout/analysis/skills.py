@@ -20,6 +20,17 @@ from pathlib import Path
 from scout import config
 from scout.schemas import SkillCount, SkillMerges
 
+# Words the model sometimes returns that describe a job, not a skill. Dropped
+# deterministically (found in real runs: "data", "Engineering", "software").
+GENERIC_TERMS = {
+    "data", "software", "engineering", "engineer", "design", "services", "service",
+    "systems", "system", "technology", "technologies", "solutions", "development",
+    "business", "it", "tools", "tool", "platform", "platforms", "product", "products",
+    "application", "applications", "experience", "work", "team", "teams", "office",
+    "environment", "analysis", "analytics", "operations", "support", "management",
+    "projects", "project", "customers", "clients", "quality", "innovation", "ai-driven",
+}  # fmt: skip
+
 _EDGE_PUNCT = re.compile(r"^[^\w+#.]+|[^\w+#]+$")
 
 
@@ -80,10 +91,12 @@ def canonicalise(
                 spellings[norm_skill(raw)][raw.strip()] += 1
 
     def display(key: str) -> str:
+        # Resolve LLM merges to a *key* first, so every route to the same skill
+        # gets one display name (fixes "business intelligence" vs "Business Intelligence").
+        if key in llm_map:
+            key = norm_skill(llm_map[key])
         if key in aliases:
             return aliases[key]
-        if key in llm_map:
-            return aliases.get(norm_skill(llm_map[key]), llm_map[key])
         return spellings[key].most_common(1)[0][0] if spellings[key] else key
 
     out: dict[str, set[str]] = {}
@@ -92,7 +105,7 @@ def canonicalise(
         canon = set()
         for raw in skills:
             key = norm_skill(raw)
-            if not key:
+            if not key or key in GENERIC_TERMS:
                 continue
             name = display(key)
             canon.add(name)
@@ -109,7 +122,7 @@ def unaliased(per_posting: dict[str, list[str]], limit: int) -> list[str]:
     for skills in per_posting.values():
         for raw in set(skills):
             key = norm_skill(raw)
-            if key and key not in aliases:
+            if key and key not in aliases and key not in GENERIC_TERMS:
                 counts[key] += 1
                 first_spelling.setdefault(key, raw.strip())
     return [first_spelling[k] for k, _ in counts.most_common(limit)]

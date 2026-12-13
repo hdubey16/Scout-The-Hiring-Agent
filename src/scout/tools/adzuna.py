@@ -24,12 +24,13 @@ import time
 from collections.abc import Callable
 from datetime import datetime
 from typing import Annotated, Any
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import httpx
 from langchain_core.messages import ToolMessage
 from langchain_core.tools import tool
 from langgraph.prebuilt import InjectedState
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from tenacity import (
     RetryCallState,
     Retrying,
@@ -159,6 +160,9 @@ def get_json(url: str, params: dict[str, Any]) -> dict:
     cached = _cache_get(url, params)
     if cached is not None:
         return cached
+    if config.env_bool("ADZUNA_CACHE_ONLY", False):
+        # Demo/rehearsal mode: never spend a rate-limited call.
+        raise AdzunaError("cache-only mode (ADZUNA_CACHE_ONLY=1) and no cached response")
     retrying = Retrying(
         retry=retry_if_exception_type(
             (RetryableHTTPError, httpx.TimeoutException, httpx.TransportError)
@@ -230,6 +234,15 @@ def _num(value: Any) -> float | None:
     return f if f > 0 else None
 
 
+def clean_url(url: str) -> str:
+    """Drop utm_* tracking params: Adzuna puts the caller's app_id in utm_source."""
+    if not url:
+        return ""
+    parts = urlsplit(url)
+    query = [(k, v) for k, v in parse_qsl(parts.query) if not k.lower().startswith("utm_")]
+    return urlunsplit(parts._replace(query=urlencode(query)))
+
+
 def normalise(raw: dict, source_query: str) -> Posting:
     """Map one raw Adzuna result to a ``Posting``. Missing fields become None/''."""
     company = (raw.get("company") or {}).get("display_name") or "Unknown"
@@ -248,7 +261,7 @@ def normalise(raw: dict, source_query: str) -> Posting:
         salary_is_predicted=str(raw.get("salary_is_predicted", "0")) == "1",
         contract_time=raw.get("contract_time"),
         contract_type=raw.get("contract_type"),
-        url=raw.get("redirect_url") or "",
+        url=clean_url(raw.get("redirect_url") or ""),
         category=(raw.get("category") or {}).get("label"),
         source_query=source_query,
     )
@@ -273,6 +286,14 @@ class SearchJobsInput(BaseModel):
     )
     # Injected by ToolNode from graph state; hidden from the model's schema.
     state: Annotated[dict, InjectedState] = Field(default_factory=dict)
+
+    @field_validator("where", "distance_km", mode="before")
+    @classmethod
+    def _null_strings(cls, v):
+        """Some models send the string "null"/"none" instead of JSON null."""
+        if isinstance(v, str) and v.strip().lower() in {"", "null", "none"}:
+            return None
+        return v
 
 
 def _seen_ids(state: dict) -> set[str]:

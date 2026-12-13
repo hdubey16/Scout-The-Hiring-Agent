@@ -72,7 +72,8 @@ def data_json(messages: list[BaseMessage]) -> dict:
 
 
 def batch_json(messages: list[BaseMessage]) -> dict:
-    text = human_text(messages)
+    # Only the first human message is the batch; later ones are retry feedback.
+    text = str(next(m.content for m in messages if m.type == "human"))
     return json.loads(text[text.index("{") : text.rindex("}") + 1])
 
 
@@ -217,7 +218,8 @@ def make_raw(i: int, title: str = "Data Analyst", **kw) -> dict:
             "area": ["India", "Karnataka", "Bangalore"],
         },
         "created": (now - timedelta(days=i % 30)).isoformat().replace("+00:00", "Z"),
-        "description": "Must know SQL and Python; Power BI a plus. " + ("Excel " if i % 2 else ""),
+        "description": f"Ref {i}. Must know SQL and Python; Power BI a plus. "
+        + ("Excel " if i % 2 else ""),
         "salary_min": 800000 + (i % 10) * 50000,
         "salary_max": 1200000 + (i % 10) * 50000,
         "salary_is_predicted": "1" if i % 4 == 0 else "0",

@@ -157,7 +157,12 @@ def test_zero_postings_still_produces_honest_brief(monkeypatch):
 def test_unsupported_country_explained(monkeypatch):
     def intake(m):
         return {
-            "request": {"role": "Data Analyst", "location": "Tokyo", "country_code": "jp"},
+            "request": {
+                "role": "Data Analyst",
+                "location": "Tokyo",
+                "country_code": "jp",
+                "location_scope": "city",
+            },
             "is_clear": True,
         }
 
