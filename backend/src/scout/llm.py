@@ -14,6 +14,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Generic, Literal, TypeVar
 
+from langchain_core.exceptions import ModelRateLimitError
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import BaseMessage, HumanMessage
 from pydantic import BaseModel, ValidationError
@@ -200,6 +201,11 @@ def structured_call(
                         f"Call the {schema.__name__} tool again with corrected arguments."
                     ),
                 ]
+            except ModelRateLimitError as exc:
+                # Quota / rate limit: retrying the same model at once only burns time
+                # and quota (the client already retried transient 429s). Move on.
+                errors.append(f"{schema.__name__} {role}: rate limited, not retrying ({exc})"[:400])
+                break
             except Exception as exc:  # network / provider errors
                 msg = f"{schema.__name__} {role} attempt {attempt + 1}: error ({exc!r})"
                 errors.append(msg[:900])

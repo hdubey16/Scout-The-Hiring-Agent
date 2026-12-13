@@ -196,3 +196,25 @@ def test_brief_writer_never_sees_raw_postings(monkeypatch):
     blob = json.dumps(seen["data"])
     assert "example.test" not in blob and "Must know SQL" not in blob
     assert set(seen["data"]) >= {"demand", "salary", "top_skills", "outlook", "assumptions"}
+
+
+def test_rate_limit_is_not_retried_and_falls_back(monkeypatch):
+    """Regression: a daily-quota 429 was retried 3 times on the same model."""
+    from langchain_core.exceptions import ModelRateLimitError
+
+    calls = {"n": 0}
+    r = default_responders()
+
+    def quota(m):
+        calls["n"] += 1
+        return ModelRateLimitError("429 RESOURCE_EXHAUSTED: quota exceeded")
+
+    r["BriefDraft"] = quota
+    install_model(r, fallback=default_responders())
+    install_adzuna(monkeypatch, per_query=60)
+    out = build_graph().invoke(
+        {"raw_request": "x", "thread_id": "rl"}, {"configurable": {"thread_id": "rl"}}
+    )
+    assert calls["n"] == 1  # primary tried once, then straight to the fallback model
+    assert out["brief"].summary == "We analysed 60 relevant postings."
+    assert any("rate limited, not retrying" in e for e in out["brief"].run_notes.errors)

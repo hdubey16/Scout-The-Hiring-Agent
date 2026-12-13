@@ -113,3 +113,17 @@ def test_dedupe_same_ad_in_many_cities():
         P(str(20 + i), company="Unknown", location=f"C{i}", description="x " * 50) for i in range(3)
     ]
     assert len(dedupe_postings([], unknown)) == 3  # unknown employers never template-merged
+
+
+def test_empty_path_env_vars_fall_back_to_defaults(monkeypatch):
+    """Regression: copying .env.example (SCOUT_STATE_DIR=) must not point state at '.'."""
+    import importlib
+
+    import scout.config as cfg
+
+    monkeypatch.setenv("SCOUT_STATE_DIR", "")
+    monkeypatch.setenv("SCOUT_OUTPUT_DIR", "")
+    reloaded = importlib.reload(cfg)
+    assert reloaded.STATE_DIR.name == ".scout" and reloaded.OUTPUT_DIR.name == "outputs"
+    monkeypatch.undo()
+    importlib.reload(cfg)

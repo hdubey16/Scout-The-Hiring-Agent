@@ -19,9 +19,9 @@ load_dotenv()
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = PROJECT_ROOT / "data"
-OUTPUT_DIR = Path(os.getenv("SCOUT_OUTPUT_DIR", PROJECT_ROOT / "outputs"))
-STATE_DIR = Path(os.getenv("SCOUT_STATE_DIR", PROJECT_ROOT / ".scout"))
-CACHE_DIR = Path(os.getenv("ADZUNA_CACHE_DIR", PROJECT_ROOT / ".cache" / "adzuna"))
+OUTPUT_DIR = Path(os.getenv("SCOUT_OUTPUT_DIR") or PROJECT_ROOT / "outputs")
+STATE_DIR = Path(os.getenv("SCOUT_STATE_DIR") or PROJECT_ROOT / ".scout")
+CACHE_DIR = Path(os.getenv("ADZUNA_CACHE_DIR") or PROJECT_ROOT / ".cache" / "adzuna")
 SKILL_ALIAS_PATH = DATA_DIR / "skill_aliases.json"
 
 

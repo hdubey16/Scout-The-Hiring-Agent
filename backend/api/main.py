@@ -30,7 +30,7 @@ from scout import config, llm
 from scout.tools.adzuna import AdzunaAuthError, credentials
 
 FRONTEND_DIST = Path(
-    os.getenv("SCOUT_FRONTEND_DIST", config.PROJECT_ROOT.parent / "frontend" / "dist")
+    os.getenv("SCOUT_FRONTEND_DIST") or config.PROJECT_ROOT.parent / "frontend" / "dist"
 )
 
 
