@@ -63,7 +63,7 @@ def main() -> int:
     if err := preflight():
         print(f"Configuration error: {err}")
         return 2
-    root = Path(__file__).resolve().parents[1] / "samples"
+    root = Path(__file__).resolve().parents[2] / "samples"
     ok = True
     for name, request, answers in SAMPLES:
         print(f"\n=== {name}: {request!r} ===")

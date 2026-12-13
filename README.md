@@ -16,9 +16,9 @@ map, a streaming mission log, the clarification pause, and the finished brief as
 
 All screens in both themes: [`docs/screenshots/`](docs/screenshots/). They were captured by
 Playwright against the demo server (fake LLM + fake postings), so the numbers in them are
-synthetic. The real-API sample briefs are in `backend/samples/`.
+synthetic. The real-API sample briefs are in `samples/`.
 
-**Example brief:** see [`backend/samples/`](backend/samples/) for two full briefs generated with the real APIs
+**Example brief:** see [`samples/`](samples/) for two full briefs generated with the real APIs
 (each with `brief.md`, `brief.json`, `postings.csv`, `questions.json` and `run_log.txt`).
 
 Excerpt from the real Bangalore sample (generated, not hand-written):
@@ -173,7 +173,6 @@ cd frontend && npm run dev                                    # open http://loca
 
 # Web app, production build served by FastAPI as one service
 cd frontend && npm run build && cd .. && uvicorn api.main:app --app-dir backend --port 8000
-docker build -t scout . && docker run -p 8000:8000 --env-file .env scout
 
 # Demo without keys or API calls (fake LLM + fake postings; used by Playwright)
 cd frontend && npm run build && cd .. && python backend/scripts/e2e_server.py --port 8765
@@ -398,25 +397,24 @@ caught), `--teal` #0F766E → #0F6B64, `--favourable` #2B8A3E → #24732F, `--co
 - The relevance filter is title-based. Unusual titles can be missed, and the LLM's
   `is_relevant` flag catches only the opposite error (false positives).
 
-## Deployment (one Docker service)
+## Deployment (no Docker)
 
-The `Dockerfile` is multi-stage: Node builds `frontend/dist`, then a slim Python image installs
-the backend and runs `uvicorn api.main:app`, which serves the API and the React app on one
-port. Keys are runtime environment variables, never baked in.
+The app deploys as one ordinary Python web service: FastAPI serves the API and the built React
+app on the same port. Any host that runs Python and has Node available at build time works.
+For example, on **Render**: New → Web Service → connect this repo → Runtime "Python 3", then:
 
-- **Render:** New → Web Service → this repo → Runtime "Docker". Add `SARVAM_API_KEY`,
-  `ADZUNA_APP_ID` and `ADZUNA_APP_KEY` as environment variables. Render sets `PORT`.
-- **Railway:** New project → Deploy from repo (the Dockerfile is detected) → Variables → add
-  the keys.
-- **Hugging Face Spaces:** create a Docker Space, push the repo, add the keys under Settings →
-  Secrets, and set `app_port: 8000` in the Space's README metadata.
+- **Build command:** `pip install -r requirements.txt && cd frontend && npm ci && npm run build`
+- **Start command:** `uvicorn api.main:app --app-dir backend --host 0.0.0.0 --port $PORT`
+- **Environment:** `PYTHON_VERSION=3.12.15`, `NODE_VERSION=22.12.0`, plus `SARVAM_API_KEY`,
+  `ADZUNA_APP_ID` and `ADZUNA_APP_KEY` as secrets (never in the repo).
 
-Storage on these platforms is ephemeral: checkpoints, cache and briefs survive process
-restarts but not redeploys. Use a persistent disk or volume mounted at `SCOUT_STATE_DIR` if
-paused runs must survive a redeploy.
+Storage on free hosting is ephemeral: checkpoints, the Adzuna cache and briefs survive process
+restarts but not redeploys. Set `SCOUT_STATE_DIR` to a persistent disk if paused runs must
+survive a redeploy. Keep `MAX_TOOL_CALLS_PER_ROUND` low on a public deployment, because the
+free Adzuna key has a small daily quota.
 
 **Deploy link:** not deployed yet (this needs your hosting account and keys). Add it here once
-it's live.
+it's live. These steps are written but untested, since no deployment has been made.
 
 ## Repository map
 
@@ -448,11 +446,10 @@ backend/
   src/scout/cli.py           command-line interface
   scripts/                   smoke_llm.py, generate_samples.py, e2e_server.py (demo/e2e)
   data/skill_aliases.json    hand-written skill alias map
-  samples/                   the two real-API sample briefs
   tests/                     unit, graph, integration and API tests
+samples/                     the two real-API sample runs (brief JSON + Markdown, questions, postings CSV, log)
 docs/graph.md                generated graph diagram
 docs/screenshots/            every screen, light and dark
-Dockerfile                   multi-stage: build web, serve via FastAPI
 requirements.txt             pinned Python dependencies
 .env / .env.example          configuration (root; .env is git-ignored)
 ```
