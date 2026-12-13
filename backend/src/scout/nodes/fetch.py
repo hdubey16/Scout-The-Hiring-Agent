@@ -266,10 +266,10 @@ def broaden(state: AgentState) -> dict[str, Any]:
         variants = list(dict.fromkeys([*plan.title_variants, request.role, *extra, *cores]))
         variants = [v for v in variants if v.strip()][:8]
         update |= {"title_variants": variants, "title_only": False}
+        added = [v for v in variants if v not in plan.title_variants]
+        what = f"added title variants {', '.join(added)}" if added else "found no new titles"
         log.append(
-            f"Round 2 (only {relevant} relevant postings): added title variants "
-            f"{[v for v in variants if v not in plan.title_variants]} and dropped title-only "
-            "matching."
+            f"Round 2 (only {relevant} relevant postings): {what} and dropped title-only matching."
         )
     else:
         scope = request.location_scope

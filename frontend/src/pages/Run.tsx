@@ -62,9 +62,10 @@ export function RunPage() {
           <ErrorCard title="The run stopped" message={state.error ?? "Something went wrong."}
             onRetry={() => void run.retry()} />
         )}
-        <MissionLog entries={state.log} className="h-[420px] lg:h-[560px]" />
+        <MissionLog entries={state.log} className="max-h-[420px] min-h-[180px] lg:h-[560px] lg:max-h-none" />
       </div>
-      <div className="flex min-w-0 flex-col gap-3">
+      {/* On phones, progress (counters + stepper) comes before the log. */}
+      <div className="order-first flex min-w-0 flex-col gap-3 lg:order-none">
         <Counters counters={state.counters} />
         <div className="md:hidden"><GraphStepper state={state} /></div>
         <section aria-label="Live graph map" className="card relative hidden h-[640px] overflow-hidden md:block">

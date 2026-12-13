@@ -57,7 +57,7 @@ export function ChartCard({ title, takeaway, table, children, id }: {
           </table>
         </div>
       ) : (
-        <div aria-hidden className="min-h-0">{children}</div>
+        <div role="img" aria-label={`${title}. ${takeaway} Use "View data" for the full table.`} className="min-h-0">{children}</div>
       )}
     </figure>
   );
@@ -77,7 +77,7 @@ export function SalaryChart({ salary }: { salary: SalaryStats }) {
       table={{ head: ["Posting", `Annual ${cur}`], rows: salary.values.map((v, i) => [`#${i + 1}`, money(v, cur)]) }}>
       <div className="h-44">
         <ResponsiveContainer>
-          <ScatterChart margin={{ top: 22, right: 18, bottom: 4, left: 4 }}>
+          <ScatterChart accessibilityLayer={false} margin={{ top: 22, right: 18, bottom: 4, left: 4 }}>
             <XAxis type="number" dataKey="x" domain={["dataMin", "dataMax"]} tickFormatter={(v) => compactMoney(v, cur)}
               tick={axisTick(t.muted)} stroke={t.border} />
             <YAxis type="number" dataKey="y" hide domain={[-0.2, 1.2]} />
@@ -105,7 +105,7 @@ export function SkillsChart({ skills }: { skills: SkillCount[] }) {
         rows: skills.map((s) => [s.skill, s.posting_count, pct(s.share, 1), s.variants_merged.join(", ") || "—"]) }}>
       <div style={{ height: Math.max(160, data.length * 26 + 20) }}>
         <ResponsiveContainer>
-          <BarChart data={data} layout="vertical" margin={{ top: 0, right: 40, bottom: 0, left: 0 }}>
+          <BarChart accessibilityLayer={false} data={data} layout="vertical" margin={{ top: 0, right: 40, bottom: 0, left: 0 }}>
             <CartesianGrid horizontal={false} stroke={t.border} />
             <XAxis type="number" dataKey="pctShare" unit="%" tick={axisTick(t.muted)} stroke={t.border} />
             <YAxis type="category" dataKey="skill" width={150} tick={{ fill: t.ink, fontSize: 12 }} stroke={t.border} />
@@ -139,7 +139,7 @@ export function EmployersChart({ employers, total }: { employers: { name: string
       table={{ head: ["Employer", "Postings"], rows: employers.map((e) => [e.name, e.count]) }}>
       <div style={{ height: Math.max(140, employers.length * 26 + 20) }}>
         <ResponsiveContainer>
-          <BarChart data={employers} layout="vertical" margin={{ top: 0, right: 30, bottom: 0, left: 0 }}>
+          <BarChart accessibilityLayer={false} data={employers} layout="vertical" margin={{ top: 0, right: 30, bottom: 0, left: 0 }}>
             <XAxis type="number" allowDecimals={false} tick={axisTick(t.muted)} stroke={t.border} />
             <YAxis type="category" dataKey="name" width={150} tick={{ fill: t.ink, fontSize: 12 }} stroke={t.border} />
             <Bar dataKey="count" fill={t.signal} radius={[0, 4, 4, 0]} isAnimationActive={false}>
@@ -176,7 +176,7 @@ export function RecencyChart({ postings }: { postings: Posting[] }) {
       table={{ head: ["Week starting", "Postings"], rows: data.map((d) => [d.week, d.count]) }}>
       <div className="h-44">
         <ResponsiveContainer>
-          <BarChart data={data} margin={{ top: 16, right: 8, bottom: 0, left: -18 }}>
+          <BarChart accessibilityLayer={false} data={data} margin={{ top: 16, right: 8, bottom: 0, left: -18 }}>
             <XAxis dataKey="week" tickFormatter={(w: string) => w.slice(5)} tick={axisTick(t.muted)} stroke={t.border} />
             <YAxis allowDecimals={false} tick={axisTick(t.muted)} stroke={t.border} />
             <Bar dataKey="count" fill={t.teal} radius={[4, 4, 0, 0]} isAnimationActive={false}>

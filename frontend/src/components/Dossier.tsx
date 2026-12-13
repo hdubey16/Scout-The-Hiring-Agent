@@ -40,9 +40,9 @@ export function buildJdOpener(b: MarketBrief): string {
 
 function KpiTile({ label, value, sub, n }: { label: string; value: ReactNode; sub?: ReactNode; n?: ReactNode }) {
   return (
-    <div className="card flex flex-col justify-between p-4">
+    <div className="card flex min-w-0 flex-col justify-between p-4">
       <p className="text-[11px] font-medium uppercase tracking-wide text-muted">{label}</p>
-      <p className={cn("num mt-2 leading-tight text-ink", typeof value === "string" && value.length > 12 ? "text-lg" : "text-2xl")}>{value}</p>
+      <p className={cn("num mt-2 break-words leading-tight text-ink", typeof value === "string" && value.length > 12 ? "text-lg" : "text-2xl")}>{value}</p>
       {sub && <p className="mt-0.5 text-xs text-muted">{sub}</p>}
       {n != null && <p className="num mt-2 text-[11px] text-muted">n = {n}</p>}
     </div>
@@ -130,7 +130,7 @@ export function Dossier({ brief, postings, threadId }: { brief: MarketBrief; pos
         <>
           <section aria-labelledby="sec-snapshot">
             <SectionTitle n={2} id="sec-snapshot">Market snapshot</SectionTitle>
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
               <KpiTile label="Relevant postings" value={s.relevant_count}
                 sub={s.adzuna_total_count != null ? <>of <span className="num">{s.adzuna_total_count.toLocaleString("en-US")}</span> market-wide</> : undefined}
                 n={s.total_unique} />
@@ -207,7 +207,7 @@ export function Dossier({ brief, postings, threadId }: { brief: MarketBrief; pos
               {brief.recommendations.jd_tips.map((t) => <li key={t}>— {t}</li>)}
             </ul>
           )}
-          <div className="md:col-span-1 md:justify-self-end">
+          <div className="md:col-span-3 md:justify-self-end">
             <Button onClick={() => void copyOpener()} className="no-print"><Copy size={14} aria-hidden />Copy JD opener</Button>
           </div>
         </div>
