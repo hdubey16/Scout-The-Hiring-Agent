@@ -23,7 +23,7 @@ from typing import Any
 
 from langgraph.types import Command
 
-from scout import llm
+from scout import config, llm
 from scout.graph import build_graph, default_persistence
 from scout.tools.adzuna import AdzunaAuthError, credentials
 
@@ -83,7 +83,7 @@ def run(
     """Run (or resume) one thread to completion. Returns (final state, Q&A transcript)."""
     if graph is None:
         checkpointer, store = default_persistence()
-        graph = build_graph(checkpointer=checkpointer, store=store, plan_approval=plan_approval)
+        graph = build_graph(checkpointer=checkpointer, store=store)
     thread_id = thread_id or uuid.uuid4().hex[:12]
     cfg = {"configurable": {"thread_id": thread_id}}
     feed = AnswerFeed(answers, input_fn)
@@ -98,7 +98,12 @@ def run(
             "or use a new --thread-id."
         )
     if request:
-        next_input: Any = {"raw_request": request, "user_id": user_id, "thread_id": thread_id}
+        next_input: Any = {
+            "raw_request": request,
+            "user_id": user_id,
+            "thread_id": thread_id,
+            "plan_approval": config.PLAN_APPROVAL if plan_approval is None else plan_approval,
+        }
     elif snapshot.interrupts:
         next_input = Command(
             resume=answer_interrupt(snapshot.interrupts[0].value, feed, transcript)

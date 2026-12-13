@@ -24,6 +24,7 @@ from scout.analysis.demand import compute_market_stats
 from scout.analysis.outlook import compute_outlook
 from scout.analysis.skills import accept_merges, canonicalise, count_skills, unaliased
 from scout.llm import structured_call
+from scout.progress import emit
 from scout.schemas import BatchSkills, Posting, SkillMerges
 from scout.state import AgentState, BatchInput
 
@@ -53,7 +54,11 @@ def compute_stats(state: AgentState) -> dict[str, Any]:
     Writes: stats, assumptions.
     Why: numbers must be reproducible and traceable to postings.csv.
     """
-    stats, assumptions = _stats_for(state, _relevant(state))
+    relevant = _relevant(state)
+    stats, assumptions = _stats_for(state, relevant)
+    batches = -(-len(relevant) // max(1, config.BATCH_SIZE))
+    if batches:
+        emit(f"Analysing {batches} batch(es) in parallel", batches_total=batches)
     return {"stats": stats, "assumptions": assumptions}
 
 
@@ -131,6 +136,7 @@ def analyze_batch(payload: BatchInput) -> dict[str, Any]:
         errors.append(f"analyze_batch {idx}: dropped {unknown} items with unknown/duplicate ids.")
     if missing:
         errors.append(f"analyze_batch {idx}: no skills returned for {len(missing)} postings.")
+    emit(f"Batch {idx + 1} analysed: {len(items)} postings", batch_index=idx)
     return {"batch_results": [BatchSkills(batch_index=idx, items=items)], "errors": errors}
 
 
@@ -190,6 +196,9 @@ def merge_skills(state: AgentState) -> dict[str, Any]:
 
     canon, variants = canonicalise(per_posting, llm_map)
     skills = count_skills(canon, variants, {p.id for p in relevant}, len(relevant))
+    raw = {s.strip().lower() for ss in per_posting.values() for s in ss if s.strip()}
+    distinct = {s for ss in canon.values() for s in ss}
+    emit(f"Merged {len(raw)} raw skills into {len(distinct)}")
     return update | {"skills": skills, "errors": errors}
 
 

@@ -20,9 +20,9 @@ def _reset_llm():
 def test_plan_approval_pause_with_edits(monkeypatch):
     install_model(default_responders())
     calls = install_adzuna(monkeypatch, per_query=60)
-    graph = build_graph(plan_approval=True)
+    graph = build_graph()
     cfg = {"configurable": {"thread_id": "approve"}}
-    out = graph.invoke({"raw_request": "Data Analyst, Bangalore"}, cfg)
+    out = graph.invoke({"raw_request": "Data Analyst, Bangalore", "plan_approval": True}, cfg)
     intr = out["__interrupt__"][0].value
     assert intr["type"] == "approve_plan" and intr["plan"]["title_variants"] == ["Data Analyst"]
     assert calls == []  # nothing fetched before approval
@@ -38,9 +38,9 @@ def test_plan_approval_pause_with_edits(monkeypatch):
 def test_plan_approval_rejects_invalid_edits(monkeypatch):
     install_model(default_responders())
     install_adzuna(monkeypatch, per_query=60)
-    graph = build_graph(plan_approval=True)
+    graph = build_graph()
     cfg = {"configurable": {"thread_id": "approve-bad"}}
-    graph.invoke({"raw_request": "x"}, cfg)
+    graph.invoke({"raw_request": "x", "plan_approval": True}, cfg)
     out = graph.invoke(Command(resume={"edits": {"max_days_old": "soon"}}), cfg)
     assert out["search_plan"].max_days_old == 30
     assert any("Plan edits rejected" in e for e in out["errors"])
@@ -49,8 +49,12 @@ def test_plan_approval_rejects_invalid_edits(monkeypatch):
 def test_plan_approval_off_by_default(monkeypatch):
     install_model(default_responders())
     install_adzuna(monkeypatch, per_query=60)
-    graph = build_graph(plan_approval=False)
-    assert "approve_plan" not in graph.get_graph().nodes
+    from scout.routing import route_after_plan
+
+    assert route_after_plan({}) == "fetch_agent"
+    assert route_after_plan({"plan_approval": True}) == "approve_plan"
+    out = build_graph().invoke({"raw_request": "x"}, {"configurable": {"thread_id": "no-ap"}})
+    assert "__interrupt__" not in out and not out.get("plan_approved")
 
 
 def test_preferences_persist_across_threads(monkeypatch):

@@ -40,6 +40,7 @@ from tenacity import (
 )
 
 from scout import config
+from scout.progress import emit
 from scout.schemas import Posting
 
 
@@ -353,6 +354,7 @@ def search_jobs(
     except AdzunaError as exc:
         # Never raise: the model and graph continue with partial data.
         artifact["error"] = str(exc)
+        emit(f"Search for '{what}' (page {page}) failed: {exc}", error=True)
         return f"ERROR {label}: {exc}. Continue with other queries or stop.", artifact
 
     postings = []
@@ -369,5 +371,12 @@ def search_jobs(
     summary = (
         f"OK {label}: market total={data.get('count', 'n/a')}, "
         f"results on page={len(postings)}, new={new}, {more}."
+    )
+    emit(
+        f"Fetched page {page} for '{what}': {len(postings)} results, {new} new",
+        query=what,
+        page=page,
+        results=len(postings),
+        new=new,
     )
     return summary, artifact

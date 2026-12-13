@@ -232,6 +232,9 @@ class SalaryStats(BaseModel):
     max: float | None = None
     n_period_converted: int = 0
     notes: list[str] = Field(default_factory=list)
+    values: list[float] = Field(
+        default_factory=list, description="Annualised employer salaries used (for charts)."
+    )
 
     @property
     def spread(self) -> float | None:

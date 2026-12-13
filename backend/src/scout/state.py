@@ -118,6 +118,8 @@ class AgentState(TypedDict, total=False):
     # --- planning --------------------------------------------------------------
     search_plan: SearchPlan
     """Title variants, location, country, recency window, keywords. Broaden rewrites it."""
+    plan_approval: bool
+    """Input flag: pause after planning so the user can approve or edit the plan."""
     plan_approved: bool
     """True once the optional plan-approval pause accepted the plan."""
 

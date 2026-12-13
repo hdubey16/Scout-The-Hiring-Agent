@@ -29,6 +29,11 @@ def route_after_intake(state: AgentState) -> Literal["clarify", "plan_search"]:
     return "plan_search"
 
 
+def route_after_plan(state: AgentState) -> Literal["approve_plan", "fetch_agent"]:
+    """Pause for plan approval only when this run asked for it."""
+    return "approve_plan" if state.get("plan_approval") else "fetch_agent"
+
+
 def country_supported(state: AgentState) -> bool:
     req = state.get("request")
     code = (req.country_code or "").lower() if req else ""

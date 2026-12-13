@@ -31,6 +31,7 @@ from pydantic import BaseModel, Field
 from scout import config, prompts
 from scout.analysis.relevance import is_relevant, key_tokens
 from scout.llm import get_fallback_model, get_model, structured_call
+from scout.progress import emit
 from scout.routing import country_supported, last_round_all_failed
 from scout.schemas import Posting, SearchPlan
 from scout.state import AgentState, dedupe_postings
@@ -180,6 +181,7 @@ def collect_postings(state: AgentState) -> dict[str, Any]:
         flagged.append(p.model_copy(update={"relevant": ok, "relevance_reason": why}))
     relevant = sum(p.relevant for p in flagged)
     attempts = state.get("fetch_attempts", 0) + 1
+    emit(f"Round {attempts}: {relevant} relevant of {len(flagged)} unique postings")
 
     assumptions: list[str] = []
     stopping = (
@@ -293,6 +295,7 @@ def broaden(state: AgentState) -> dict[str, Any]:
             f"{update['max_days_old']} days."
         )
 
+    emit(log[0], retry=done, max_retries=config.MAX_FETCH_ATTEMPTS - 1)
     return {
         "search_plan": plan.model_copy(update=update),
         "broaden_log": log,

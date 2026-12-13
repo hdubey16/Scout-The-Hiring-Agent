@@ -66,7 +66,9 @@ def build_facts(state: AgentState) -> dict[str, Any]:
             "top_employers": [e.model_dump() for e in s.top_employers[:5]],
             "work_mode_mentions": s.work_mode_split,
         },
-        "salary": sal.model_dump(exclude={"notes"}) | {"notes": sal.notes} if sal else None,
+        "salary": sal.model_dump(exclude={"notes", "values"}) | {"notes": sal.notes}
+        if sal
+        else None,
         "top_skills": [
             {"skill": k.skill, "posting_count": k.posting_count, "share": k.share}
             for k in state.get("skills", [])[:10]

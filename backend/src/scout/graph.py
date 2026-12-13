@@ -34,7 +34,7 @@ from scout.nodes.brief import render_markdown, save_preferences, write_brief
 from scout.nodes.fetch import broaden, collect_postings, fetch_agent
 from scout.nodes.intake import clarify, intake
 from scout.nodes.plan import approve_plan, plan_search
-from scout.routing import route_after_fetch, route_after_intake
+from scout.routing import route_after_fetch, route_after_intake, route_after_plan
 from scout.state import AgentState
 from scout.tools.adzuna import search_jobs
 
@@ -65,14 +65,13 @@ def build_graph(
     *,
     checkpointer: Any | None = None,
     store: BaseStore | None = None,
-    plan_approval: bool | None = None,
 ):
     """Assemble and compile the graph.
 
-    ``plan_approval`` adds the optional approve_plan pause; when off, the edge
-    goes straight from plan_search to fetch_agent and the node is not added.
+    The optional plan-approval pause is chosen per run (``state["plan_approval"]``)
+    by a conditional edge, so one compiled graph serves every request and a
+    paused run resumes correctly after a server restart.
     """
-    plan_approval = config.PLAN_APPROVAL if plan_approval is None else plan_approval
     g = StateGraph(AgentState)
 
     g.add_node("intake", intake)
@@ -94,12 +93,10 @@ def build_graph(
     # Conditional edge #1: ask the user, or carry on.
     g.add_conditional_edges("intake", route_after_intake, ["clarify", "plan_search"])
     g.add_edge("clarify", "intake")
-    if plan_approval:
-        g.add_node("approve_plan", approve_plan)
-        g.add_edge("plan_search", "approve_plan")
-        g.add_edge("approve_plan", "fetch_agent")
-    else:
-        g.add_edge("plan_search", "fetch_agent")
+    g.add_node("approve_plan", approve_plan)
+    # Conditional edge #3 (optional pause): approve the plan, or fetch straight away.
+    g.add_conditional_edges("plan_search", route_after_plan, ["approve_plan", "fetch_agent"])
+    g.add_edge("approve_plan", "fetch_agent")
     # Agent loop: tools_condition routes to "tools" while the model calls tools.
     g.add_conditional_edges(
         "fetch_agent", tools_condition, {"tools": "tools", END: "collect_postings"}

@@ -114,6 +114,7 @@ def compute_salary_stats(
         n_outliers_dropped=dropped,
         disclosure_share=round(len(employer) / len(relevant), 4) if relevant else 0.0,
         n_period_converted=n_period_converted,
+        values=[round(v) for v in annual],
     )
     if predicted:
         notes.append(f"{len(predicted)} Adzuna-estimated salaries were excluded.")
