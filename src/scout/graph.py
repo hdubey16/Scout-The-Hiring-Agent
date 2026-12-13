@@ -1,0 +1,119 @@
+"""Builds and compiles the Talent Market Scout StateGraph.
+
+This is the one file that shows the whole agent: nodes, normal edges, and the
+two conditional edges (clarify-or-skip, enough-or-fetch-again). Persistence
+is injected: a checkpointer (per-run memory, enables interrupt/resume) and a
+Store (per-user memory across runs).
+"""
+
+from __future__ import annotations
+
+import inspect
+import sqlite3
+from pathlib import Path
+from typing import Any
+
+from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
+from langgraph.checkpoint.sqlite import SqliteSaver
+from langgraph.graph import END, START, StateGraph
+from langgraph.prebuilt import ToolNode, tools_condition
+from langgraph.store.base import BaseStore
+from langgraph.store.memory import InMemoryStore
+from pydantic import BaseModel
+
+from scout import config, memory, schemas
+from scout.nodes.fetch import broaden, collect_postings, fetch_agent
+from scout.nodes.intake import clarify, intake
+from scout.nodes.plan import approve_plan, plan_search
+from scout.routing import route_after_fetch, route_after_intake
+from scout.state import AgentState
+from scout.tools.adzuna import search_jobs
+
+# Explicitly allow our Pydantic state types through the checkpoint
+# deserializer (LangGraph 1.x warns on, and will later block, unknown types).
+_SCHEMA_TYPES = [
+    obj
+    for _, obj in inspect.getmembers(schemas, inspect.isclass)
+    if issubclass(obj, BaseModel) and obj.__module__ == schemas.__name__
+]
+SERDE = JsonPlusSerializer(allowed_msgpack_modules=_SCHEMA_TYPES)
+
+
+def sqlite_checkpointer(path: Path) -> SqliteSaver:
+    """Checkpointer that survives process restarts (CLI --thread-id, Streamlit reruns)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(str(path), check_same_thread=False)
+    saver = SqliteSaver(conn, serde=SERDE)
+    saver.setup()
+    return saver
+
+
+def memory_checkpointer() -> InMemorySaver:
+    return InMemorySaver(serde=SERDE)
+
+
+def finalize_placeholder(state: AgentState) -> dict[str, Any]:
+    """Temporary end node for the skeleton milestone."""
+    return {"brief_markdown": f"{state.get('relevant_count', 0)} relevant postings collected."}
+
+
+def build_graph(
+    *,
+    checkpointer: Any | None = None,
+    store: BaseStore | None = None,
+    plan_approval: bool | None = None,
+):
+    """Assemble and compile the graph.
+
+    ``plan_approval`` adds the optional approve_plan pause; when off, the edge
+    goes straight from plan_search to fetch_agent and the node is not added.
+    """
+    plan_approval = config.PLAN_APPROVAL if plan_approval is None else plan_approval
+    g = StateGraph(AgentState)
+
+    g.add_node("intake", intake)
+    g.add_node("clarify", clarify)
+    g.add_node("plan_search", plan_search)
+    g.add_node("fetch_agent", fetch_agent)
+    g.add_node("tools", ToolNode([search_jobs]))
+    g.add_node("collect_postings", collect_postings)
+    g.add_node("broaden", broaden)
+    g.add_node("finalize", finalize_placeholder)
+
+    g.add_edge(START, "intake")
+    # Conditional edge #1: ask the user, or carry on.
+    g.add_conditional_edges("intake", route_after_intake, ["clarify", "plan_search"])
+    g.add_edge("clarify", "intake")
+    if plan_approval:
+        g.add_node("approve_plan", approve_plan)
+        g.add_edge("plan_search", "approve_plan")
+        g.add_edge("approve_plan", "fetch_agent")
+    else:
+        g.add_edge("plan_search", "fetch_agent")
+    # Agent loop: tools_condition routes to "tools" while the model calls tools.
+    g.add_conditional_edges(
+        "fetch_agent", tools_condition, {"tools": "tools", END: "collect_postings"}
+    )
+    g.add_edge("tools", "fetch_agent")
+    # Conditional edge #2: enough evidence, or broaden and fetch again.
+    g.add_conditional_edges(
+        "collect_postings",
+        route_after_fetch,
+        {"broaden": "broaden", "compute_stats": "finalize"},
+    )
+    g.add_edge("broaden", "fetch_agent")
+    g.add_edge("finalize", END)
+
+    return g.compile(
+        checkpointer=checkpointer or memory_checkpointer(),
+        store=store if store is not None else InMemoryStore(),
+    )
+
+
+def default_persistence() -> tuple[SqliteSaver, BaseStore]:
+    """SQLite checkpointer + store under .scout/ (shared by CLI and Streamlit)."""
+    return (
+        sqlite_checkpointer(config.STATE_DIR / "checkpoints.sqlite"),
+        memory.open_store(config.STATE_DIR / "store.sqlite"),
+    )
