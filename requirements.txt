@@ -2,6 +2,7 @@ aiosqlite==0.22.1
 fastapi==0.168.0
 httpx==0.29.0
 langchain-core==1.9.4
+langchain-google-genai==4.6.0
 langchain-openai==1.8.9
 langchain-sarvam==0.2.0
 langgraph-checkpoint-sqlite==3.2.0

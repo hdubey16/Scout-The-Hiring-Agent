@@ -21,6 +21,9 @@ from pydantic import BaseModel, ValidationError
 from scout import config
 
 Purpose = Literal["extract", "plan", "agent", "write"]
+
+DEFAULT_PROVIDER = "gemini"
+DEFAULT_MODEL = "gemini-3.5-flash"
 T = TypeVar("T", bound=BaseModel)
 
 # Test hook: a callable (purpose, role) -> model, role is "primary" or "fallback".
@@ -86,9 +89,15 @@ def _build(provider: str, model: str, purpose: str) -> BaseChatModel:
             from langchain_google_genai import ChatGoogleGenerativeAI
         except ImportError as exc:  # optional dependency
             raise LLMConfigError("pip install langchain-google-genai to use Gemini.") from exc
-        if not os.getenv("GOOGLE_API_KEY"):
-            raise LLMConfigError("GOOGLE_API_KEY is not set.")
-        return ChatGoogleGenerativeAI(model=model, temperature=temperature)
+        key = (os.getenv("GOOGLE_API_KEY") or os.getenv("GEMINI_API_KEY") or "").strip()
+        if not key or key.startswith("your-"):  # empty or the .env.example placeholder
+            raise LLMConfigError(
+                "GOOGLE_API_KEY is not set. Create a key at https://aistudio.google.com/apikey "
+                "and add it to .env."
+            )
+        return ChatGoogleGenerativeAI(
+            model=model, temperature=temperature, api_key=key, timeout=120, max_retries=2
+        )
 
     raise LLMConfigError(f"Unknown LLM_PROVIDER '{provider}'.")
 
@@ -100,7 +109,7 @@ def get_model(purpose: Purpose) -> BaseChatModel:
         assert model is not None
         return model
     return _build(
-        os.getenv("LLM_PROVIDER", "sarvam"), os.getenv("LLM_MODEL", "sarvam-105b"), purpose
+        os.getenv("LLM_PROVIDER", DEFAULT_PROVIDER), os.getenv("LLM_MODEL", DEFAULT_MODEL), purpose
     )
 
 
@@ -122,7 +131,7 @@ def model_label() -> str:
     """Human-readable model name for run notes."""
     if _factory_override is not None:
         return "fake-test-model"
-    label = f"{os.getenv('LLM_PROVIDER', 'sarvam')}:{os.getenv('LLM_MODEL', 'sarvam-105b')}"
+    label = f"{os.getenv('LLM_PROVIDER', DEFAULT_PROVIDER)}:{os.getenv('LLM_MODEL', DEFAULT_MODEL)}"
     fb = os.getenv("LLM_FALLBACK_MODEL", "").strip()
     return f"{label} (fallback {os.getenv('LLM_FALLBACK_PROVIDER')}:{fb})" if fb else label
 

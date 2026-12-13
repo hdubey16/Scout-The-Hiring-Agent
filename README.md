@@ -151,7 +151,8 @@ pip install -r requirements.txt                          # pinned, tested versio
 cp .env.example .env                                     # then fill in the keys below
 ```
 
-- **Sarvam key:** create an API key in the Sarvam AI dashboard and set `SARVAM_API_KEY`.
+- **Gemini key:** create one at <https://aistudio.google.com/apikey> and set `GOOGLE_API_KEY`
+  (the default model is `gemini-3.5-flash`).
 - **Adzuna keys (free):** register at <https://developer.adzuna.com>, create an app, and set
   `ADZUNA_APP_ID` and `ADZUNA_APP_KEY`.
 - Check the model works: `python backend/scripts/smoke_llm.py` (plain prompt, tool call, structured output).
@@ -191,8 +192,9 @@ stack trace.
 
 | Env var | Default | Meaning |
 |---|---|---|
-| `LLM_PROVIDER` / `LLM_MODEL` | `sarvam` / `sarvam-105b` | `sarvam`, `openai`, `anthropic` or `gemini` (the last two need `pip install langchain-anthropic` or `langchain-google-genai`) |
-| `SARVAM_CLIENT` | `sarvam_native` | `sarvam_openai` uses Sarvam's OpenAI-compatible endpoint through `ChatOpenAI` |
+| `LLM_PROVIDER` / `LLM_MODEL` | `gemini` / `gemini-3.5-flash` | `gemini`, `openai`, `anthropic` or `sarvam` (Anthropic needs `pip install langchain-anthropic`) |
+| `GOOGLE_API_KEY` | none | Gemini key (`GEMINI_API_KEY` also accepted) |
+| `SARVAM_CLIENT` | `sarvam_native` | Only for `LLM_PROVIDER=sarvam`: `sarvam_openai` uses Sarvam's OpenAI-compatible endpoint |
 | `LLM_FALLBACK_PROVIDER` / `LLM_FALLBACK_MODEL` | empty | Fallback model after validation retries or provider errors |
 | `ADZUNA_APP_ID` / `ADZUNA_APP_KEY` | none | Adzuna credentials |
 | `ADZUNA_CACHE` | `1` | Disk cache in `.cache/adzuna/` with a 24h TTL (protects the free-tier limits) |
@@ -279,7 +281,7 @@ evidence describes a different market from the one requested, so it can never be
   cities, which inflated skill and salary counts (64 "postings" were 43 distinct ads). Same
   company + title + opening text now counts once. Demand counts are therefore conservative:
   one ad listed in 12 cities counts as one opening.
-- **Lessons from live Sarvam runs** (each has a regression test): the model leaves out
+- **Lessons from live LLM runs (with Sarvam, the earlier provider)** (each has a regression test): the model leaves out
   optional fields, so fields that matter (`skills`, `country_code`, `location_scope`) are
   required. It sometimes sends the string `"null"`, which is coerced to a real null in tool
   arguments, the request and saved preferences. It mangled 10-digit posting ids, so batches
@@ -405,7 +407,7 @@ For example, on **Render**: New → Web Service → connect this repo → Runtim
 
 - **Build command:** `pip install -r requirements.txt && cd frontend && npm ci && npm run build`
 - **Start command:** `uvicorn api.main:app --app-dir backend --host 0.0.0.0 --port $PORT`
-- **Environment:** `PYTHON_VERSION=3.12.15`, `NODE_VERSION=22.12.0`, plus `SARVAM_API_KEY`,
+- **Environment:** `PYTHON_VERSION=3.12.15`, `NODE_VERSION=22.12.0`, plus `GOOGLE_API_KEY`,
   `ADZUNA_APP_ID` and `ADZUNA_APP_KEY` as secrets (never in the repo).
 
 Storage on free hosting is ephemeral: checkpoints, the Adzuna cache and briefs survive process

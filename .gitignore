@@ -1,13 +1,45 @@
+# Secrets: keys live only in .env (see .env.example)
 .env
+.env.*
+!.env.example
+
+# Python
 .venv/
+venv/
 __pycache__/
-*.pyc
+*.py[cod]
+*.egg-info/
 .pytest_cache/
 .ruff_cache/
-cache/
-.cache/
-outputs/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Agent runtime data (checkpoints, store, API cache, generated briefs)
 .scout/
+.cache/
+cache/
+outputs/
+*.sqlite
+*.sqlite-journal
+*.db
+
+# Frontend
+node_modules/
+dist/
+test-results/
+playwright-report/
+*.tsbuildinfo
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Never commit the assessment document
 *.pdf
-*.egg-info/
-.streamlit/secrets.toml
