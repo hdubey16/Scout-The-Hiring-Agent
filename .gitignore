@@ -43,3 +43,6 @@ Thumbs.db
 
 # Never commit the assessment document
 *.pdf
+
+# Locally generated sample runs
+samples/

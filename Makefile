@@ -3,7 +3,7 @@
 PY := .venv/bin
 .PHONY: check format lint types deadcode test secrets verify e2e
 
-check: format lint types deadcode test secrets verify
+check: format lint types deadcode test secrets
 	@echo "== all checks passed"
 
 format:
@@ -37,8 +37,7 @@ secrets:
 	bash backend/scripts/scan_secrets.sh
 
 verify:
-	@echo "== verify samples"
-	$(PY)/python backend/scripts/verify_brief.py samples/clear_data_analyst_bangalore samples/ambiguous_engineer_texas
+	$(PY)/python backend/scripts/verify_brief.py samples/*/
 
 e2e:
 	cd frontend && npm run build && npx playwright test

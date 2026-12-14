@@ -19,36 +19,7 @@ and read the brief.
 | ![Brief](docs/screenshots/brief-light.png) | ![Brief](docs/screenshots/brief-dark.png) |
 
 The screenshots were captured by Playwright against the test server (fake LLM and fake
-postings), so the numbers in them are synthetic. The real-API sample briefs are in `samples/`.
-
-**Example brief:** see [`samples/`](samples/) for two full briefs generated with the real APIs
-(each with `brief.md`, `brief.json`, `postings.csv`, `questions.json` and `run_log.txt`).
-They were generated with the earlier LLM provider (Sarvam), before the switch to Gemini and
-before the `skills.csv` / annualised-pay export existed; regenerate them with
-`python backend/scripts/generate_samples.py` once the Gemini quota allows.
-
-Excerpt from the real Bangalore sample (generated, not hand-written):
-
-> # Talent Market Brief: Data Analyst, Bangalore
->
-> ## Summary
->
-> There are 27 relevant Data Analyst postings in Bangalore, with 85% posted in the last 14 days and 24 distinct employers. Only 1 salary was disclosed, so pay benchmarks are unavailable. Business Intelligence is the most requested skill, appearing in 4 postings.
->
-> ## Hiring outlook
->
-> **Favourable**: Favourable because demand is low with 27 relevant postings and competition is low across 24 employers, with no strong sign of a hiring squeeze.
->
-> ## Key insights
->
-> | Insight | Category | Confidence | Postings |
-> |---|---|---|---|
-> | Demand is low with 27 relevant postings and 24 distinct employers, indicating limited competition. | competition | Medium | 27 |
-> | 85% of postings were posted in the last 14 days, showing recent and active demand. | demand | Medium | 27 |
-> | Business Intelligence is the top skill, requested in 4 postings (14.81% share). | skills | Low | 4 |
-> | Data Analytics appears in 3 postings (11.11% share), making it the second most common skill. | skills | Low | 3 |
-> | Only 1 salary was disclosed out of 27 postings, so compensation data is insufficient to assess pay levels. | compensation | Low | 1 |
-> | The top employer, Target, accounts for 7.41% of postings with 2 listings, and no employer dominates the market. | competition | Low | 2 |
+postings), so the numbers in them are synthetic.
 
 ---
 
@@ -192,9 +163,9 @@ cd frontend && npm run dev                                    # open http://loca
 cd frontend && npm run build && cd .. && uvicorn api.main:app --app-dir backend --port 8000
 
 # Samples, checks and tests
-python backend/scripts/generate_samples.py                    # regenerate samples (real APIs)
+python backend/scripts/generate_samples.py                    # write sample runs to samples/ (real APIs)
 python backend/scripts/verify_brief.py samples/*/             # recompute each brief's numbers
-make check     # format, lint, types, dead code, all unit tests, history secret scan, verify
+make check     # format, lint, types, dead code, all unit tests, history secret scan
 make e2e       # build the frontend, then Playwright end-to-end (both themes)
 ```
 
@@ -213,7 +184,7 @@ stack trace.
 | `ADZUNA_CACHE` | `1` | Disk cache in `.cache/adzuna/` with a 24h TTL (protects the free-tier limits) |
 | `ADZUNA_MIN_INTERVAL` | `1.5` | Seconds between live API calls |
 | `ADZUNA_CACHE_ONLY` | `0` | `1` serves only cached responses and never spends a call (demo rehearsal); misses appear as errors |
-| `MAX_TOOL_CALLS_PER_ROUND` / `MAX_PAGES_PER_VARIANT` | `12` / `5` | API budget per fetch round and per query. The samples were generated with `4` / `2` for a 25-call/day key |
+| `MAX_TOOL_CALLS_PER_ROUND` / `MAX_PAGES_PER_VARIANT` | `12` / `5` | API budget per fetch round and per query. |
 | `MIN_RELEVANT` | `30` | Relevant postings needed before broadening stops |
 | `BATCH_SIZE` | `50` | Postings per skill-extraction batch |
 | `PLAN_APPROVAL` | `0` | `1` makes the CLI pause for plan approval by default |
@@ -410,8 +381,7 @@ its own small standard-library code (it imports nothing from the app): relevant 
 disclosure share, predicted salaries excluded, 1.5×IQR outliers, median / p25 / p75, top
 employers and per-posting skill counts. It then checks that every number in the summary,
 insights and recommendations is among the recomputed values. A test runs it on a fresh run
-with zero skips; on the two older samples it reports SKIP for the pay quartiles and skill
-counts, because those exports predate `skills.csv` and the annualised-pay column.
+with zero skips.
 
 ## Known limitations
 
@@ -515,7 +485,6 @@ backend/
   scripts/                   smoke_llm.py, generate_samples.py
   data/skill_aliases.json    hand-written skill alias map
   tests/                     unit, graph, integration and API tests; e2e_server.py for Playwright
-samples/                     the two real-API sample runs (brief JSON + Markdown, questions, postings CSV, log)
 docs/graph.md                generated graph diagram
 docs/screenshots/            the four screens, light and dark
 requirements.txt             pinned Python dependencies
