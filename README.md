@@ -438,11 +438,34 @@ The backend (FastAPI + LangGraph) runs on **Render**; the React app is a static 
 **Vercel** and calls the Render API directly (including the live SSE stream, so no proxy
 timeout can cut a run off). Both are configured from files in this repo.
 
-**1. Backend on Render** (blueprint: [`render.yaml`](render.yaml))
-- Render dashboard → New → Blueprint → pick this repo. It creates the `scout-api` web service.
-- When asked, fill the secrets: `GOOGLE_API_KEY`, `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`
-  (never in the repo). Leave `CORS_ORIGINS` for step 3.
-- Check `https://<your-service>.onrender.com/api/health` returns `"ok": true`.
+**1. Backend on Render** (a plain Web Service, no Blueprint needed)
+- Render dashboard → **New → Web Service** → connect GitHub → pick this repo.
+- Settings:
+
+  | Field | Value |
+  |---|---|
+  | Language / Runtime | Python 3 |
+  | Branch | `main` |
+  | Root Directory | _(leave empty: the repo root)_ |
+  | Build Command | `pip install -r requirements.txt` |
+  | Start Command | `uvicorn api.main:app --app-dir backend --host 0.0.0.0 --port $PORT` |
+  | Instance Type | Free |
+  | Health Check Path (Advanced) | `/api/health` |
+
+- **Environment** → add these variables:
+
+  | Key | Value |
+  |---|---|
+  | `PYTHON_VERSION` | `3.12.8` |
+  | `LLM_PROVIDER` / `LLM_MODEL` | `gemini` / `gemini-3.5-flash` |
+  | `LLM_FALLBACK_PROVIDER` / `LLM_FALLBACK_MODEL` | `gemini` / `gemini-3.5-flash-lite` |
+  | `ADZUNA_CACHE` | `1` |
+  | `GOOGLE_API_KEY`, `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` | your own values (only in Render, never in the repo) |
+  | `CORS_ORIGINS` | leave for step 3 |
+
+- **Create Web Service**, wait for "Live", then open
+  `https://<your-service>.onrender.com/api/health`: it should return `"ok": true`.
+- (Optional shortcut: [`render.yaml`](render.yaml) holds the same settings as a Blueprint.)
 
 **2. Frontend on Vercel** (config: [`frontend/vercel.json`](frontend/vercel.json))
 - Vercel → Add New → Project → import this repo → **Root Directory: `frontend`**.
