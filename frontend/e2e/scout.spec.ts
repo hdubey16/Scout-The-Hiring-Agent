@@ -4,7 +4,7 @@
  */
 import { expect, test } from "@playwright/test";
 
-const SHOTS = "../docs/screenshots";
+const SHOTS = "test-results"; // git-ignored; README screenshots live in docs/screenshots
 
 for (const scheme of ["light", "dark"] as const) {
   test(`clarify, resume and brief (${scheme})`, async ({ page }) => {
@@ -16,12 +16,18 @@ for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto("/");
 
-    await page.getByLabel("Role and location").fill("Engineer, Texas");
+    await page.getByLabel("Role").fill("Engineer");
+    await page.getByLabel("Location").fill("Texas");
     await page.getByRole("button", { name: /Start scouting/ }).click();
 
     const card = page.getByTestId("clarify-card");
     await expect(card).toBeVisible({ timeout: 30_000 });
     await expect(card).toContainText("Question round 1 of 2");
+    // The LangGraph map renders every node, with the clarify node shown as paused.
+    const map = page.getByTestId("graph-map");
+    await expect(map.locator(".react-flow__node").first()).toBeVisible();
+    expect(await map.locator(".react-flow__node:visible").count()).toBeGreaterThan(10);
+    await expect(map.getByText("Ask you")).toBeVisible();
     const threadUrl = page.url();
 
     const inputs = card.locator("input");
@@ -50,6 +56,7 @@ for (const scheme of ["light", "dark"] as const) {
     for (const [name, check] of [
       ["JSON", (t: string) => JSON.parse(t).hiring_outlook.label],
       ["Markdown", (t: string) => t.startsWith("# Talent Market Brief")],
+      ["PDF", (t: string) => t.startsWith("%PDF-")],
     ] as const) {
       const href = await page.getByRole("link", { name }).getAttribute("href");
       const res = await page.request.get(href!);
@@ -64,7 +71,8 @@ for (const scheme of ["light", "dark"] as const) {
 
 test("refresh while paused restores the clarify card", async ({ page }) => {
   await page.goto("/");
-  await page.getByLabel("Role and location").fill("Engineer, Texas");
+  await page.getByLabel("Role").fill("Engineer");
+  await page.getByLabel("Location").fill("Texas");
   await page.getByRole("button", { name: /Start scouting/ }).click();
   await expect(page.getByTestId("clarify-card")).toBeVisible({ timeout: 30_000 });
   await page.reload();

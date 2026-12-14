@@ -10,7 +10,7 @@ import type { Counters, Pause, QA, RunEvent, RunStatus, Snapshot } from "./types
 
 type Connection = "connecting" | "open" | "reconnecting" | "closed";
 
-export interface LogEntry {
+interface LogEntry {
   id: string;
   ts?: string;
   kind: "step" | "progress" | "pause" | "answer" | "error" | "done";

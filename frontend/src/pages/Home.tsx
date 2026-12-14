@@ -1,36 +1,38 @@
-import * as Collapsible from "@radix-ui/react-collapsible";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, ChevronDown } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, ApiError } from "../api/client";
 import { ErrorCard, SetupNotice } from "../components/States";
 import { Button, Chip, Label, Switch, inputClass } from "../components/ui";
-import { cn } from "../lib/utils";
 
-const EXAMPLES = ["Data Analyst, Bangalore", "Engineer, Texas"];
+const EXAMPLES: [string, string][] = [
+  ["Data Analyst", "Bangalore"],
+  ["Engineer", "Texas"],
+];
 const selectClass = `${inputClass} appearance-none bg-[length:16px] bg-[right_10px_center] bg-no-repeat pr-9 [background-image:var(--chevron)]`;
 
 /** Step 1 of the brief: a role and location, plus optional seniority, work mode and currency. */
 export function Home() {
   const navigate = useNavigate();
   const health = useQuery({ queryKey: ["health"], queryFn: api.health });
-  const [text, setText] = useState("");
+  const [role, setRole] = useState("");
+  const [location, setLocation] = useState("");
   const [seniority, setSeniority] = useState("");
   const [workMode, setWorkMode] = useState("");
   const [currency, setCurrency] = useState("");
   const [approve, setApprove] = useState(false);
-  const [detailsOpen, setDetailsOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function start(e?: FormEvent) {
     e?.preventDefault();
-    const request = text.trim();
-    if (request.length < 3) {
-      setError("Type a role and a location, e.g. “Data Analyst, Bangalore”.");
+    if (!role.trim() || !location.trim()) {
+      setError("Enter both a role and a location.");
       return;
     }
+    // The API takes one request string; the agent's intake node parses it.
+    const request = `${role.trim()}, ${location.trim()}`;
     setBusy(true);
     setError(null);
     try {
@@ -73,98 +75,120 @@ export function Home() {
         </div>
       )}
 
-      <form onSubmit={start} className="mt-10" aria-label="New scout">
-        <label htmlFor="request" className="sr-only">
-          Role and location
-        </label>
-        <div className="card flex flex-col gap-2 p-2 sm:flex-row">
-          <input
-            id="request"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            autoFocus
-            placeholder="e.g. Data Analyst, Bangalore"
-            maxLength={300}
-            className="h-14 flex-1 rounded-[10px] bg-transparent px-4 text-lg text-ink placeholder:text-muted focus:outline-none"
-          />
-          <Button type="submit" variant="primary" size="lg" disabled={busy || !!notReady || health.isError}>
-            {busy ? "Starting…" : "Start scouting"} <ArrowRight size={18} aria-hidden />
-          </Button>
+      <form onSubmit={start} className="card mt-10 space-y-5 p-5" aria-label="New scout">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <Label htmlFor="role">
+              Role{" "}
+              <span className="text-hard" aria-hidden>
+                *
+              </span>
+            </Label>
+            <input
+              id="role"
+              required
+              className={inputClass}
+              value={role}
+              onChange={(e) => setRole(e.target.value)}
+              autoFocus
+              placeholder="e.g. Data Analyst"
+              maxLength={150}
+            />
+          </div>
+          <div>
+            <Label htmlFor="location">
+              Location{" "}
+              <span className="text-hard" aria-hidden>
+                *
+              </span>
+            </Label>
+            <input
+              id="location"
+              required
+              className={inputClass}
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+              placeholder="e.g. Bangalore"
+              maxLength={140}
+            />
+          </div>
         </div>
-        <div className="mt-3 flex flex-wrap gap-2" aria-label="Examples">
-          {EXAMPLES.map((ex) => (
-            <Chip key={ex} selected={text === ex} onClick={() => setText(ex)}>
-              {ex}
+        <div className="flex flex-wrap gap-2" aria-label="Examples">
+          {EXAMPLES.map(([r, l]) => (
+            <Chip
+              key={r}
+              selected={role === r && location === l}
+              onClick={() => {
+                setRole(r);
+                setLocation(l);
+              }}
+            >
+              {r}, {l}
             </Chip>
           ))}
         </div>
-        {error && (
-          <p role="alert" className="mt-3 text-sm text-hard">
-            {error}
-          </p>
-        )}
 
-        <Collapsible.Root open={detailsOpen} onOpenChange={setDetailsOpen} className="mt-6">
-          <Collapsible.Trigger className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink">
-            Optional details{" "}
-            <ChevronDown
-              size={15}
-              aria-hidden
-              className={cn("transition-transform", detailsOpen && "rotate-180")}
+        <div className="grid gap-4 border-t border-border pt-4 sm:grid-cols-3">
+          <div>
+            <Label htmlFor="seniority">Seniority</Label>
+            <select
+              id="seniority"
+              className={selectClass}
+              value={seniority}
+              onChange={(e) => setSeniority(e.target.value)}
+            >
+              <option value="">Any</option>
+              {["intern", "junior", "mid", "senior", "lead"].map((s) => (
+                <option key={s} value={s}>
+                  {s[0].toUpperCase() + s.slice(1)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <Label htmlFor="work-mode">Work mode</Label>
+            <select
+              id="work-mode"
+              className={selectClass}
+              value={workMode}
+              onChange={(e) => setWorkMode(e.target.value)}
+            >
+              <option value="">Any</option>
+              <option value="remote">Remote</option>
+              <option value="hybrid">Hybrid</option>
+              <option value="on-site">On-site</option>
+            </select>
+          </div>
+          <div>
+            <Label htmlFor="currency">Currency</Label>
+            <input
+              id="currency"
+              className={inputClass}
+              value={currency}
+              maxLength={3}
+              placeholder="e.g. USD"
+              onChange={(e) => setCurrency(e.target.value.replace(/[^a-zA-Z]/g, ""))}
             />
-          </Collapsible.Trigger>
-          <Collapsible.Content className="card mt-3 grid gap-4 p-4 sm:grid-cols-3">
-            <div>
-              <Label htmlFor="seniority">Seniority</Label>
-              <select
-                id="seniority"
-                className={selectClass}
-                value={seniority}
-                onChange={(e) => setSeniority(e.target.value)}
-              >
-                <option value="">Any</option>
-                {["intern", "junior", "mid", "senior", "lead"].map((s) => (
-                  <option key={s} value={s}>
-                    {s[0].toUpperCase() + s.slice(1)}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <Label htmlFor="work-mode">Work mode</Label>
-              <select
-                id="work-mode"
-                className={selectClass}
-                value={workMode}
-                onChange={(e) => setWorkMode(e.target.value)}
-              >
-                <option value="">Any</option>
-                <option value="remote">Remote</option>
-                <option value="hybrid">Hybrid</option>
-                <option value="on-site">On-site</option>
-              </select>
-            </div>
-            <div>
-              <Label htmlFor="currency">Currency</Label>
-              <input
-                id="currency"
-                className={inputClass}
-                value={currency}
-                maxLength={3}
-                placeholder="e.g. USD"
-                onChange={(e) => setCurrency(e.target.value.replace(/[^a-zA-Z]/g, ""))}
-              />
-            </div>
-            <div className="sm:col-span-3">
-              <Switch
-                id="plan-approval"
-                checked={approve}
-                onChange={setApprove}
-                label="Let me approve the search plan before fetching"
-              />
-            </div>
-          </Collapsible.Content>
-        </Collapsible.Root>
+          </div>
+          <div className="sm:col-span-3">
+            <Switch
+              id="plan-approval"
+              checked={approve}
+              onChange={setApprove}
+              label="Let me approve the search plan before fetching"
+            />
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border pt-4">
+          {error && (
+            <p role="alert" className="mr-auto text-sm text-hard">
+              {error}
+            </p>
+          )}
+          <Button type="submit" variant="primary" disabled={busy || !!notReady || health.isError}>
+            {busy ? "Starting…" : "Start scouting"} <ArrowRight size={16} aria-hidden />
+          </Button>
+        </div>
       </form>
     </div>
   );

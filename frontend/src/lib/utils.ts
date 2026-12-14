@@ -14,19 +14,3 @@ export function money(value: number | null | undefined, currency: string): strin
   const n = Math.round(value).toLocaleString("en-US");
   return sym ? `${sym}${n}` : `${currency} ${n}`;
 }
-
-export function shortDate(iso: string | null | undefined): string {
-  if (!iso) return "n/a";
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime())
-    ? "n/a"
-    : d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
-}
-
-export function clockTime(iso: string | undefined): string {
-  if (!iso) return "";
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime())
-    ? ""
-    : d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-}

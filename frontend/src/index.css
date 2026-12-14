@@ -94,7 +94,42 @@ html.theme-transition *::after {
     stroke 200ms ease-out !important;
 }
 
+/* Live graph map: the running node pulses; travelled edges draw in. */
+@keyframes node-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--signal) 45%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 7px color-mix(in srgb, var(--signal) 0%, transparent);
+  }
+}
+.node-active {
+  animation: node-pulse 1.4s ease-out infinite;
+}
+@keyframes edge-draw {
+  from {
+    stroke-dashoffset: 2000;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.edge-travelled {
+  /* Longer than any edge, so the drawn line ends solid (a short dash left gaps). */
+  stroke-dasharray: 2000;
+  animation: edge-draw 600ms ease-out forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .node-active {
+    animation: none;
+    box-shadow: 0 0 0 3px var(--signal);
+  }
+  .edge-travelled {
+    animation: none;
+    stroke-dasharray: none;
+  }
   *,
   *::before,
   *::after {

@@ -89,6 +89,8 @@ interface SalaryStats {
   min: number | null;
   max: number | null;
   n_period_converted: number;
+  source_currency?: string | null;
+  fx_rate?: number | null;
   notes: string[];
   values: number[];
 }
@@ -209,4 +211,10 @@ export interface RunCreateBody {
   currency?: string | null;
   plan_approval?: boolean;
   user_id?: string;
+}
+
+/** The compiled LangGraph (GET /api/graph): conditional edges are routing decisions. */
+export interface GraphJson {
+  nodes: { id: string; label: string }[];
+  edges: { source: string; target: string; conditional: boolean; label: string | null }[];
 }

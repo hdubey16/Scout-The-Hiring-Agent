@@ -1,5 +1,12 @@
 /** Typed REST client. The frontend only ever talks to our backend (no keys here). */
-import type { Health, RunCreateBody, SearchPlan, Snapshot } from "./types";
+import type { GraphJson, Health, RunCreateBody, SearchPlan, Snapshot } from "./types";
+
+/**
+ * Where the backend lives. Empty (default) = same origin, as in local dev and the
+ * single-service deploy. Set VITE_API_BASE at build time when the frontend is hosted
+ * separately (e.g. Vercel -> Render): "https://scout-api.onrender.com".
+ */
+const BASE = (import.meta.env.VITE_API_BASE ?? "").replace(/\/+$/, "");
 
 export class ApiError extends Error {
   status: number;
@@ -25,7 +32,7 @@ function describe(status: number, detail: unknown): string {
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(path, {
+    res = await fetch(BASE + path, {
       ...init,
       headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
     });
@@ -46,6 +53,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   health: () => request<Health>("/api/health"),
+  graph: () => request<GraphJson>("/api/graph"),
   createRun: (body: RunCreateBody) =>
     request<{ thread_id: string }>("/api/runs", { method: "POST", body: JSON.stringify(body) }),
   snapshot: (id: string) => request<Snapshot>(`/api/runs/${encodeURIComponent(id)}`),
@@ -61,6 +69,8 @@ export const api = {
     }),
   retry: (id: string) =>
     request<{ ok: true }>(`/api/runs/${encodeURIComponent(id)}/retry`, { method: "POST" }),
-  downloadUrl: (id: string, ext: "json" | "md") => `/api/runs/${encodeURIComponent(id)}/brief.${ext}`,
-  eventsUrl: (id: string, after: number) => `/api/runs/${encodeURIComponent(id)}/events?after=${after}`,
+  downloadUrl: (id: string, ext: "json" | "md" | "pdf") =>
+    `${BASE}/api/runs/${encodeURIComponent(id)}/brief.${ext}`,
+  eventsUrl: (id: string, after: number) =>
+    `${BASE}/api/runs/${encodeURIComponent(id)}/events?after=${after}`,
 };
