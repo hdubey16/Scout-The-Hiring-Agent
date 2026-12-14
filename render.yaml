@@ -1,0 +1,31 @@
+# Render Blueprint: the FastAPI + LangGraph backend (the frontend is deployed on Vercel).
+# Secrets are marked sync: false -> Render asks for them in the dashboard; never commit them.
+services:
+  - type: web
+    name: scout-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn api.main:app --app-dir backend --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: LLM_PROVIDER
+        value: gemini
+      - key: LLM_MODEL
+        value: gemini-3.5-flash
+      - key: LLM_FALLBACK_PROVIDER
+        value: gemini
+      - key: LLM_FALLBACK_MODEL
+        value: gemini-3.5-flash-lite
+      - key: ADZUNA_CACHE
+        value: "1"
+      - key: GOOGLE_API_KEY
+        sync: false
+      - key: ADZUNA_APP_ID
+        sync: false
+      - key: ADZUNA_APP_KEY
+        sync: false
+      - key: CORS_ORIGINS # your Vercel URL, e.g. https://scout-the-hiring-agent.vercel.app
+        sync: false
