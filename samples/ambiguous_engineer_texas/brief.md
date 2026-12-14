@@ -2,97 +2,101 @@
 
 ## Summary
 
-In Texas, there are 37 relevant Software Engineer postings, with 92% posted in the last 14 days and 29 distinct employers. Salary data shows a median of $144,350 from 17 disclosed salaries, while 20 Adzuna-estimated salaries were excluded. The market-wide Adzuna count is 4,086.
+Texas demonstrates high Software Engineer hiring activity with 121 relevant postings across 79 distinct employers, where 92% of postings were published in the last 14 days. Among roles with disclosed compensation, median annual pay is $150,000, spanning from $124,800 at the 25th percentile to $169,525 at the 75th percentile. Top required skills are led by Java (20 postings), full-stack software engineering (18 postings), and Python (16 postings).
 
 ## Hiring outlook
 
-**Favourable**: Demand is medium and competition is low; no strong sign of a hiring squeeze.
+**Competitive**: High recent hiring demand (121 postings) distributed across 79 distinct employers indicates high competition for candidate market share.
 
 ## Key insights
 
 | Insight | Category | Confidence | Postings |
 |---|---|---|---|
-| Demand is medium with 37 relevant postings and 92% posted in the last 14 days, indicating active but not saturated hiring activity. | demand | Medium | 37 |
-| Competition is low, with 29 distinct employers and the top employer (Pinnacle Technical Resources) holding only a 16% share of postings. | competition | Medium | 29 |
-| The pay pressure is low, with a median salary of $144,350 and a p25-p75 spread of 33% of the median across 17 disclosed salaries. | compensation | Medium | 17 |
-| Spring Boot is the most requested skill, appearing in 4 postings (11% share), followed by Java and Oracle Cloud Infrastructure each in 3 postings (8% share). | skills | Low | 4 |
-| Work mode mentions show 6 on-site and 3 hybrid postings, with no remote mentions in the data. | demand | Low | 9 |
-| 20 Adzuna-estimated salaries were excluded from the analysis, leaving 17 disclosed salaries and a disclosure share of 46%. | compensation | Medium | 17 |
+| Hiring demand is strong with 121 relevant postings in Texas, 92% of which were posted within the last 14 days. | demand | High | 121 |
+| Employer competition is fragmented across 79 distinct employers, led by Pinnacle Technical Resources with 9 postings and Oracle with 8. | competition | High | 121 |
+| Disclosed salaries show a median annual compensation of $150,000, with a 25th percentile of $124,800 and a 75th percentile of $169,525. | compensation | Medium | 39 |
+| Java is the most frequently requested technical skill, appearing in 20 postings. | skills | Medium | 20 |
+| Full-stack software engineering and Python are heavily sought after, featured in 18 and 16 postings respectively. | skills | Medium | 18 |
+| Work mode preferences are evenly distributed, with remote cited in 13 postings, hybrid in 12, and on-site in 12. | demand | Medium | 37 |
 
 ## Recommendations
 
 - **Suggested job title:** Software Engineer
-- **Salary band:** USD 113,360 to USD 161,200 (annual); basis: p25 to p75 of 17 employer-disclosed postings
-- **Lead the JD with:** Spring Boot, Java, Oracle Cloud Infrastructure
-- JD tip: Lead the job description with Spring Boot, Java, and Oracle Cloud Infrastructure given their top posting counts.
-- JD tip: Note the preference for on-site work, as 6 of 9 work mode mentions cite on-site.
-- JD tip: Consider mentioning AI-related skills such as AI agents or AI tools, as they appear in 2 postings each.
+- **Salary band:** USD 124,800 to USD 169,525 (annual); basis: p25 to p75 of 39 employer-disclosed postings
+- **Lead the JD with:** Java, full-stack software engineering, Python, AWS, React
+- JD tip: Explicitly define preferred work mode flexibility, as remote (13), hybrid (12), and on-site (12) are evenly represented.
+- JD tip: Highlight core technologies such as Java and Python alongside full-stack engineering requirements in the primary job description section.
+- JD tip: Benchmark target compensation around the $150,000 median salary to remain attractive against competing employers.
 
 ## Market snapshot
 
-- Relevant postings: **37** (unique fetched: 119; Adzuna market-wide matches: 4086)
-- Posted in last 7 / 14 / 30 days: 92% / 92% / 100%
-- Distinct employers: 29; top employer share: 16%
+- Relevant postings: **121** (unique fetched: 127; Adzuna market-wide matches: 1293)
+- Posted in last 7 / 14 / 30 days: 85% / 92% / 100%
+- Distinct employers: 79; top employer share: 7%
 
 **Top employers**
 
 | Employer | Postings |
 |---|---|
-| Pinnacle Technical Resources | 6 |
-| Oracle | 3 |
-| Oracle Corporation | 2 |
-| CACI International | 1 |
-| Accenture | 1 |
-| Rocket Lab | 1 |
-| Fortive | 1 |
-| CACI | 1 |
-| Boeing | 1 |
-| Cloudera | 1 |
+| Pinnacle Technical Resources | 9 |
+| Oracle | 8 |
+| JPMorgan Chase Bank, N.A. | 6 |
+| Deloitte | 5 |
+| Capital One | 5 |
+| SynergisticIT | 3 |
+| Amazon | 3 |
+| Maximus | 2 |
+| Schneider Electric | 2 |
+| Keurig Dr Pepper | 2 |
 
 **Top skills**
 
 | Skill | Postings | Share |
 |---|---|---|
-| Spring Boot | 4 | 11% |
-| Java | 3 | 8% |
-| Oracle Cloud Infrastructure | 3 | 8% |
-| AI agents | 2 | 5% |
-| AI tools | 2 | 5% |
-| AI-native engineering practices | 2 | 5% |
-| Angular | 2 | 5% |
-| Artificial Intelligence | 2 | 5% |
-| AWS Cloud | 2 | 5% |
-| Azure Functions | 2 | 5% |
+| Java | 20 | 17% |
+| full-stack software engineering | 18 | 15% |
+| Python | 16 | 13% |
+| full-stack engineering | 14 | 12% |
+| Artificial Intelligence | 10 | 8% |
+| AWS | 10 | 8% |
+| React | 10 | 8% |
+| .NET | 9 | 7% |
+| testing | 9 | 7% |
+| Agile | 8 | 7% |
 
 **Salary (employer-disclosed, annualised)**
 
 | Measure | Value |
 |---|---|
 | Currency / period | USD / annual |
-| Disclosed salaries used | 17 |
-| Disclosure share | 46% |
-| Adzuna-estimated salaries excluded | 20 |
-| Period conversions | 0 |
-| Outliers dropped | 0 |
-| Median | USD 144,350 |
-| p25 to p75 | USD 113,360 to USD 161,200 |
-| Min to max | USD 108,160 to USD 200,000 |
+| Disclosed salaries used | 39 |
+| Disclosure share | 36% |
+| Adzuna-estimated salaries excluded | 78 |
+| Period conversions | 2 |
+| Outliers dropped | 4 |
+| Median | USD 150,000 |
+| p25 to p75 | USD 124,800 to USD 169,525 |
+| Min to max | USD 77,800 to USD 197,750 |
 
-_20 Adzuna-estimated salaries were excluded._
+_4 salary outliers outside 1.5xIQR were dropped._
+
+_78 Adzuna-estimated salaries were excluded._
 
 ## Run notes
 
 **Questions asked**
-- (round 1) Which kind of engineer: software, civil, mechanical, electrical? → Software engineer
+- (round 1) Which discipline of engineering: software, civil, mechanical, electrical, or chemical? → Software engineer
 
-- Postings fetched / unique / relevant / analysed: 155 / 119 / 37 / 53 (2 analysis batches)
+- Postings fetched / unique / analysed by LLM / relevant (used in stats): 185 / 127 / 122 / 121 (3 analysis batches)
 - Fetch rounds: 1
-- Assumption: Role clarified as Software Engineer based on user answer.
 - Assumption: Seniority not stated; assumed any level.
-- Assumption: Work mode not stated; assumed any.
-- Assumption: Location scope interpreted as the state of Texas, USA based on common interpretation.
-- Assumption: 16 postings matched the title filter but the LLM judged them a different role; they were excluded from all statistics.
-- Data source: Adzuna API; model: sarvam:sarvam-105b; generated 2026-12-13 16:58 UTC
+- Assumption: Work mode not stated; assumed any work mode.
+- Assumption: Applied your saved currency preference (INR).
+- Assumption: Work mode not stated; assumed any mode.
+- Assumption: Converted 2 salaries to annual pay (1 daily (text), 1 hourly (text)) using hourly x2080, daily x260, monthly x12.
+- Assumption: 1 postings matched the title filter but the LLM judged them a different role; they were excluded from all statistics.
+- Error: BatchSkills primary: provider quota or rate limit reached (HTTP 429); trying the fallback model.
+- Data source: Adzuna API; model: gemini:gemini-3.5-flash (fallback gemini:gemini-3.5-flash-lite); generated 2026-12-14 08:14 UTC
 
 ## How to read confidence
 

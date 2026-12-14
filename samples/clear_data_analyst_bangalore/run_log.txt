@@ -1,4 +1,4 @@
-thread_id: sample-clear_data_analyst_bangalore-20261213165746
+thread_id: sample-clear_data_analyst_bangalore-20261214081110
   - intake
   - plan_search
   - fetch_agent
@@ -6,6 +6,7 @@ thread_id: sample-clear_data_analyst_bangalore-20261213165746
   - fetch_agent
   - collect_postings
   - compute_stats
+  - analyze_batch
   - analyze_batch
   - merge_skills
   - assess_outlook

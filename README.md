@@ -50,6 +50,15 @@ Excerpt from the real Bangalore sample (generated, not hand-written):
 
 ---
 
+## What it does
+
+You give it a role and a location (optionally seniority, work mode and currency). The agent asks
+1–3 clarifying questions if the request is ambiguous, plans a search (optionally pausing for you
+to approve or edit the plan), fetches real postings from Adzuna through a model-driven tool call,
+broadens the search at most twice if there are too few, analyses the postings in parallel batches,
+and writes a structured market brief (JSON + Markdown): summary, insights with confidence tags and
+posting counts, recommendations (title, salary band, lead skills), a hiring outlook, and run notes.
+
 ## Architecture
 
 ```mermaid
@@ -111,6 +120,7 @@ and checks the LLM's output.
 | `fan_out_batches` | no | Conditional edge returning one `Send("analyze_batch", …)` per 50 postings. |
 | `analyze_batch` | yes | Extracts skills as written for one batch; drops unknown ids and logs missing ones. A failed batch returns empty. |
 | `merge_skills` | small | Alias map, then validated LLM synonym merges, then **unique postings per skill**. Excludes postings the LLM flags as off-role and recomputes stats. |
+| `route_after_analysis` | no | Conditional edge: the same "enough postings?" test, re-run on the count *after* the LLM relevance check. `broaden` if it fell below `MIN_RELEVANT` and a retry is left (shared cap), else `assess_outlook`. The next pass analyses only postings the LLM has not read. |
 | `assess_outlook` | no | Deterministic Favourable / Competitive / Hard-to-fill rule. |
 | `write_brief` | yes | The LLM sees only computed facts. Python validates every number, recomputes confidence, and fills the outlook label, salary band, evidence ids and run notes. |
 | `render_markdown` | no | Writes `brief.md`, `brief.json`, `postings.csv` (with each posting's detected pay period and annual value) and `skills.csv` (canonical skills per posting) to `backend/outputs/<thread_id>/`. |
@@ -347,8 +357,9 @@ evidence describes a different market from the one requested, so it can never be
 | `POST /api/runs/{id}/resume` | `{answers: [...]}` for clarify, `{approve: true}` or `{plan: {...}}` for plan approval. 409 if the run isn't paused, 422 for invalid edits |
 | `POST /api/runs/{id}/retry` | Continue a failed run from its last checkpoint |
 | `GET /api/runs/{id}` | Snapshot from the checkpointer: status, pending pause, counters, visited nodes, Q&A, brief, relevant postings |
-| `GET /api/runs/{id}/brief.json` · `.md` · `.csv` | Downloads |
+| `GET /api/runs/{id}/brief.pdf` · `.json` · `.md` · `.csv` | Downloads (PDF rendered on request) |
 | `GET /api/health` | Whether the LLM and Adzuna keys are configured (never the keys) |
+| `GET /api/graph` | The compiled LangGraph (`graph.get_graph()`) as nodes and edges, with conditional edges flagged; drawn by the UI's graph map |
 
 **Events** (JSON in each SSE `data` field, with an increasing `id` and a server timestamp):
 `node_start`, `node_end` (plain-language summary and duration), `progress` (emitted inside
@@ -369,15 +380,20 @@ Vite, Tailwind v4, Radix primitives, Framer Motion and TanStack Query.
 
 - **Request:** role and location, plus optional seniority, work mode and currency, and a
   switch for the plan-approval pause.
-- **While running:** a plain step list (step names only, plus any errors), the clarify card
+- **While running:** a one-line status naming the current step, any error, the clarify card
   (the agent's 1–3 questions, one answer field each, Continue) and, when enabled, the plan
   editor (title variants, location, date range, target postings).
 - **Brief:** exactly five sections in order: Summary, Insights (confidence tag and postings
   behind each), Recommendations (job title, salary band, lead skills), Hiring outlook (label
-  and reason) and Run notes (questions and answers, counts, broadening, assumptions with the
-  thin-evidence note highlighted, errors). Then JSON and Markdown downloads. The UI shows the
-  backend's values as returned; `stats` and `top_skills` stay in `brief.json` for
-  verification and are not displayed, so Step 4 numbers appear only inside the brief's text.
+  and reason) and Run notes (exactly what the brief asks for: questions and answers, postings
+  analysed, and assumptions, with the thin-evidence note highlighted). The **LangGraph graph** is drawn from `GET /api/graph` (so it cannot drift from the code)
+  and lit up by the run's events: live beside the pause cards while running, then below the
+  brief as the path the run took (dashed = routing decisions; a compact stepper on phones).
+  Insights opens with a
+  market snapshot of the Step 4 numbers. Then PDF, JSON and Markdown downloads (the PDF is
+  built on request from `brief.json` with fpdf2 and a bundled DejaVu font, so ₹ and accents print). The UI shows the
+  backend's values as returned; fetch counts, broadening steps and errors stay in `brief.json`
+  and the Markdown for verification.
 - **Theme:** light / dark / system toggle, remembered, with no flash of the wrong theme.
 - **One SSE hook** (`src/api/useRunStream.ts`) and a pure reducer (`src/api/runReducer.ts`)
   handle snapshot restore, replay, de-duplication by event id, and reconnect with backoff, so
@@ -416,24 +432,34 @@ counts, because those exports predate `skills.csv` and the annualised-pay column
 - The relevance filter is title-based. Unusual titles can be missed, and the LLM's
   `is_relevant` flag catches only the opposite error (false positives).
 
-## Deployment (no Docker)
+## Deployment (no Docker): Render API + Vercel frontend
 
-The app deploys as one ordinary Python web service: FastAPI serves the API and the built React
-app on the same port. Any host that runs Python and has Node available at build time works.
-For example, on **Render**: New → Web Service → connect this repo → Runtime "Python 3", then:
+The backend (FastAPI + LangGraph) runs on **Render**; the React app is a static build on
+**Vercel** and calls the Render API directly (including the live SSE stream, so no proxy
+timeout can cut a run off). Both are configured from files in this repo.
 
-- **Build command:** `pip install -r requirements.txt && cd frontend && npm ci && npm run build`
-- **Start command:** `uvicorn api.main:app --app-dir backend --host 0.0.0.0 --port $PORT`
-- **Environment:** `PYTHON_VERSION=3.12.15`, `NODE_VERSION=22.12.0`, plus `GOOGLE_API_KEY`,
-  `ADZUNA_APP_ID` and `ADZUNA_APP_KEY` as secrets (never in the repo).
+**1. Backend on Render** (blueprint: [`render.yaml`](render.yaml))
+- Render dashboard → New → Blueprint → pick this repo. It creates the `scout-api` web service.
+- When asked, fill the secrets: `GOOGLE_API_KEY`, `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`
+  (never in the repo). Leave `CORS_ORIGINS` for step 3.
+- Check `https://<your-service>.onrender.com/api/health` returns `"ok": true`.
 
-Storage on free hosting is ephemeral: checkpoints, the Adzuna cache and briefs survive process
-restarts but not redeploys. Set `SCOUT_STATE_DIR` to a persistent disk if paused runs must
-survive a redeploy. Keep `MAX_TOOL_CALLS_PER_ROUND` low on a public deployment, because the
-free Adzuna key has a small daily quota.
+**2. Frontend on Vercel** (config: [`frontend/vercel.json`](frontend/vercel.json))
+- Vercel → Add New → Project → import this repo → **Root Directory: `frontend`**.
+- Environment variable: `VITE_API_BASE=https://<your-service>.onrender.com` (no trailing slash).
+- Deploy. The rewrite in `vercel.json` makes direct links like `/scout/<id>` load the app.
 
-**Deploy link:** not deployed yet (this needs your hosting account and keys). Add it here once
-it's live. These steps are written but untested, since no deployment has been made.
+**3. Connect them:** in Render set `CORS_ORIGINS=https://<your-project>.vercel.app` and redeploy.
+
+Notes:
+- Locally nothing changes: `VITE_API_BASE` and `CORS_ORIGINS` are empty and the app is same-origin.
+- Render's free plan sleeps after ~15 minutes idle, so the first request can take ~1 minute.
+  Its disk is ephemeral: checkpoints, briefs and the Adzuna cache are lost on restart, so a run
+  paused across a restart cannot resume. Set `SCOUT_STATE_DIR` on a persistent disk to keep them.
+- Keep `MAX_TOOL_CALLS_PER_ROUND` low on a public deployment: the free Adzuna key has a small
+  daily quota, and every visitor's run spends your Gemini and Adzuna quota.
+
+**Live link:** _add the Vercel URL here once deployed._
 
 ## Repository map
 
@@ -441,7 +467,7 @@ it's live. These steps are written but untested, since no deployment has been ma
 frontend/                    React + TS + Vite web app ("Scout")
   src/theme/                 tokens.css (light + dark), ThemeProvider, ThemeToggle
   src/api/                   typed client, SSE hook, run reducer
-  src/components/            ClarifyCard, PlanEditor, MissionLog (progress), Dossier (brief), ...
+  src/components/            ClarifyCard, PlanEditor, Dossier (brief), ...
   src/pages/                 Home, Run (mission view + dossier)
   src/tests/                 Vitest: theme, components, reducer, contrast
   e2e/                       Playwright: end-to-end

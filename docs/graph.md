@@ -1,7 +1,8 @@
 # Agent graph
 
 Generated from the compiled graph with `get_graph().draw_mermaid()`.
-Dotted edges are conditional: clarify-or-plan, approve-or-fetch, the tool loop, enough-or-broaden,
+Dotted edges are conditional: clarify-or-plan, approve-or-fetch, the tool loop, enough-or-broaden (after fetching, and again
+after the LLM relevance check),
 and the `Send` fan-out to `analyze_batch`.
 
 ```mermaid
@@ -42,7 +43,8 @@ graph TD;
 	fetch_agent -.-> tools;
 	intake -.-> clarify;
 	intake -.-> plan_search;
-	merge_skills --> assess_outlook;
+	merge_skills -.-> assess_outlook;
+	merge_skills -.-> broaden;
 	plan_search -.-> approve_plan;
 	plan_search -.-> fetch_agent;
 	render_markdown --> save_preferences;

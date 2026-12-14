@@ -6,360 +6,431 @@
     "location_scope": "region",
     "seniority": "any",
     "work_mode": "any",
-    "currency": null,
-    "notes": null
+    "currency": "USD",
+    "notes": "Software engineering discipline specified in clarification"
   },
-  "summary": "In Texas, there are 37 relevant Software Engineer postings, with 92% posted in the last 14 days and 29 distinct employers. Salary data shows a median of $144,350 from 17 disclosed salaries, while 20 Adzuna-estimated salaries were excluded. The market-wide Adzuna count is 4,086.",
+  "summary": "Texas demonstrates high Software Engineer hiring activity with 121 relevant postings across 79 distinct employers, where 92% of postings were published in the last 14 days. Among roles with disclosed compensation, median annual pay is $150,000, spanning from $124,800 at the 25th percentile to $169,525 at the 75th percentile. Top required skills are led by Java (20 postings), full-stack software engineering (18 postings), and Python (16 postings).",
   "insights": [
     {
-      "text": "Demand is medium with 37 relevant postings and 92% posted in the last 14 days, indicating active but not saturated hiring activity.",
+      "text": "Hiring demand is strong with 121 relevant postings in Texas, 92% of which were posted within the last 14 days.",
+      "category": "demand",
+      "confidence": "High",
+      "postings_behind": 121,
+      "confidence_reason": "Based on 121 postings (High needs 50).",
+      "evidence_posting_ids": [
+        "6003322343",
+        "6003322207",
+        "6003322144",
+        "6003214725",
+        "6003097843"
+      ]
+    },
+    {
+      "text": "Employer competition is fragmented across 79 distinct employers, led by Pinnacle Technical Resources with 9 postings and Oracle with 8.",
+      "category": "competition",
+      "confidence": "High",
+      "postings_behind": 121,
+      "confidence_reason": "Based on 121 postings (High needs 50).",
+      "evidence_posting_ids": [
+        "6003322207",
+        "6002990213",
+        "6002990143",
+        "6002985144",
+        "6002984682"
+      ]
+    },
+    {
+      "text": "Disclosed salaries show a median annual compensation of $150,000, with a 25th percentile of $124,800 and a 75th percentile of $169,525.",
+      "category": "compensation",
+      "confidence": "Medium",
+      "postings_behind": 39,
+      "confidence_reason": "39 disclosed salaries; High needs 30 disclosed, 50 postings and a pay spread within 60% of the median.",
+      "evidence_posting_ids": [
+        "6003322343",
+        "6003322207",
+        "6003322144",
+        "6003009081",
+        "6002990213"
+      ]
+    },
+    {
+      "text": "Java is the most frequently requested technical skill, appearing in 20 postings.",
+      "category": "skills",
+      "confidence": "Medium",
+      "postings_behind": 20,
+      "confidence_reason": "Based on 20 postings; High needs 50.",
+      "evidence_posting_ids": [
+        "6003322207",
+        "6003322144",
+        "6003009992",
+        "6003006375",
+        "6002990143"
+      ]
+    },
+    {
+      "text": "Full-stack software engineering and Python are heavily sought after, featured in 18 and 16 postings respectively.",
+      "category": "skills",
+      "confidence": "Medium",
+      "postings_behind": 18,
+      "confidence_reason": "Based on 18 postings; High needs 50.",
+      "evidence_posting_ids": [
+        "6003214725",
+        "6003006375",
+        "6003006326",
+        "6002990213",
+        "6002984682"
+      ]
+    },
+    {
+      "text": "Work mode preferences are evenly distributed, with remote cited in 13 postings, hybrid in 12, and on-site in 12.",
       "category": "demand",
       "confidence": "Medium",
       "postings_behind": 37,
-      "confidence_reason": "Based on 37 postings.",
+      "confidence_reason": "Based on 37 postings; High needs 50.",
       "evidence_posting_ids": [
-        "6002706013",
-        "6002705419",
-        "6002647437",
-        "6002542882",
-        "6002497719"
-      ]
-    },
-    {
-      "text": "Competition is low, with 29 distinct employers and the top employer (Pinnacle Technical Resources) holding only a 16% share of postings.",
-      "category": "competition",
-      "confidence": "Medium",
-      "postings_behind": 29,
-      "confidence_reason": "Based on 29 postings.",
-      "evidence_posting_ids": [
-        "6002047594",
-        "6002043450",
-        "6002043162",
-        "6002043112",
-        "6002043009"
-      ]
-    },
-    {
-      "text": "The pay pressure is low, with a median salary of $144,350 and a p25-p75 spread of 33% of the median across 17 disclosed salaries.",
-      "category": "compensation",
-      "confidence": "Medium",
-      "postings_behind": 17,
-      "confidence_reason": "17 disclosed salaries; spread or count limits certainty.",
-      "evidence_posting_ids": [
-        "6002647437",
-        "6002494672",
-        "6002176116",
-        "6002047594",
-        "6002043450"
-      ]
-    },
-    {
-      "text": "Spring Boot is the most requested skill, appearing in 4 postings (11% share), followed by Java and Oracle Cloud Infrastructure each in 3 postings (8% share).",
-      "category": "skills",
-      "confidence": "Low",
-      "postings_behind": 4,
-      "confidence_reason": "Only 4 postings.",
-      "evidence_posting_ids": [
-        "6002705419",
-        "6002443309",
-        "6002047594",
-        "6002041349",
-        "6001449624"
-      ]
-    },
-    {
-      "text": "Work mode mentions show 6 on-site and 3 hybrid postings, with no remote mentions in the data.",
-      "category": "demand",
-      "confidence": "Low",
-      "postings_behind": 9,
-      "confidence_reason": "Only 9 total work mode mentions with no remote data; evidence is thin.",
-      "evidence_posting_ids": [
-        "6002706013",
-        "6002705419",
-        "6002647437",
-        "6002542882",
-        "6002497719"
-      ]
-    },
-    {
-      "text": "20 Adzuna-estimated salaries were excluded from the analysis, leaving 17 disclosed salaries and a disclosure share of 46%.",
-      "category": "compensation",
-      "confidence": "Medium",
-      "postings_behind": 17,
-      "confidence_reason": "17 disclosed salaries; spread or count limits certainty.",
-      "evidence_posting_ids": [
-        "6002647437",
-        "6002494672",
-        "6002176116",
-        "6002047594",
-        "6002043450"
+        "6003322343",
+        "6003322207",
+        "6003322144",
+        "6003214725",
+        "6003097843"
       ]
     }
   ],
   "recommendations": {
     "job_title": "Software Engineer",
     "salary_band": {
-      "low": 113360.0,
-      "high": 161200.0,
+      "low": 124800.0,
+      "high": 169525.0,
       "currency": "USD",
       "period": "annual",
-      "basis": "p25 to p75 of 17 employer-disclosed postings"
+      "basis": "p25 to p75 of 39 employer-disclosed postings"
     },
     "lead_skills": [
-      "Spring Boot",
       "Java",
-      "Oracle Cloud Infrastructure"
+      "full-stack software engineering",
+      "Python",
+      "AWS",
+      "React"
     ],
     "jd_tips": [
-      "Lead the job description with Spring Boot, Java, and Oracle Cloud Infrastructure given their top posting counts.",
-      "Note the preference for on-site work, as 6 of 9 work mode mentions cite on-site.",
-      "Consider mentioning AI-related skills such as AI agents or AI tools, as they appear in 2 postings each."
+      "Explicitly define preferred work mode flexibility, as remote (13), hybrid (12), and on-site (12) are evenly represented.",
+      "Highlight core technologies such as Java and Python alongside full-stack engineering requirements in the primary job description section.",
+      "Benchmark target compensation around the $150,000 median salary to remain attractive against competing employers."
     ],
     "next_steps": []
   },
   "hiring_outlook": {
-    "label": "Favourable",
-    "reason": "Demand is medium and competition is low; no strong sign of a hiring squeeze."
+    "label": "Competitive",
+    "reason": "High recent hiring demand (121 postings) distributed across 79 distinct employers indicates high competition for candidate market share."
   },
   "stats": {
-    "total_fetched": 155,
-    "total_unique": 119,
-    "relevant_count": 37,
-    "adzuna_total_count": 4086,
+    "total_fetched": 185,
+    "total_unique": 127,
+    "relevant_count": 121,
+    "adzuna_total_count": 1293,
     "recency": {
-      "share_7d": 0.9189,
-      "share_14d": 0.9189,
+      "share_7d": 0.8512,
+      "share_14d": 0.9174,
       "share_30d": 1.0,
-      "newest": "2026-12-13T11:40:50Z",
-      "oldest": "2026-11-18T02:06:19Z"
+      "newest": "2026-12-14T02:01:56Z",
+      "oldest": "2026-11-17T18:05:12Z"
     },
     "top_employers": [
       {
         "name": "Pinnacle Technical Resources",
-        "count": 6
+        "count": 9
       },
       {
         "name": "Oracle",
+        "count": 8
+      },
+      {
+        "name": "JPMorgan Chase Bank, N.A.",
+        "count": 6
+      },
+      {
+        "name": "Deloitte",
+        "count": 5
+      },
+      {
+        "name": "Capital One",
+        "count": 5
+      },
+      {
+        "name": "SynergisticIT",
         "count": 3
       },
       {
-        "name": "Oracle Corporation",
+        "name": "Amazon",
+        "count": 3
+      },
+      {
+        "name": "Maximus",
         "count": 2
       },
       {
-        "name": "CACI International",
-        "count": 1
+        "name": "Schneider Electric",
+        "count": 2
       },
       {
-        "name": "Accenture",
-        "count": 1
-      },
-      {
-        "name": "Rocket Lab",
-        "count": 1
-      },
-      {
-        "name": "Fortive",
-        "count": 1
-      },
-      {
-        "name": "CACI",
-        "count": 1
-      },
-      {
-        "name": "Boeing",
-        "count": 1
-      },
-      {
-        "name": "Cloudera",
-        "count": 1
+        "name": "Keurig Dr Pepper",
+        "count": 2
       }
     ],
-    "distinct_employers": 29,
-    "top_employer_share": 0.1622,
+    "distinct_employers": 79,
+    "top_employer_share": 0.0744,
     "salary": {
       "currency": "USD",
       "period": "annual",
-      "n_disclosed": 17,
-      "n_predicted_excluded": 20,
-      "n_outliers_dropped": 0,
-      "disclosure_share": 0.4595,
+      "n_disclosed": 39,
+      "n_predicted_excluded": 78,
+      "n_outliers_dropped": 4,
+      "disclosure_share": 0.3554,
       "sufficient": true,
-      "median": 144350.0,
-      "p25": 113360.0,
-      "p75": 161200.0,
-      "min": 108160.0,
-      "max": 200000.0,
-      "n_period_converted": 0,
+      "median": 150000.0,
+      "p25": 124800.0,
+      "p75": 169525.0,
+      "min": 77800.0,
+      "max": 197750.0,
+      "n_period_converted": 2,
+      "source_currency": null,
+      "fx_rate": null,
       "notes": [
-        "20 Adzuna-estimated salaries were excluded."
+        "4 salary outliers outside 1.5xIQR were dropped.",
+        "78 Adzuna-estimated salaries were excluded."
+      ],
+      "values": [
+        77800.0,
+        90000.0,
+        103000.0,
+        108160.0,
+        109000.0,
+        109000.0,
+        109200.0,
+        112320.0,
+        114400.0,
+        119600.0,
+        130000.0,
+        136240.0,
+        140000.0,
+        140400.0,
+        140400.0,
+        140700.0,
+        141692.0,
+        142750.0,
+        147500.0,
+        150000.0,
+        150000.0,
+        153000.0,
+        154400.0,
+        160000.0,
+        161200.0,
+        167500.0,
+        169050.0,
+        169050.0,
+        169050.0,
+        170000.0,
+        173350.0,
+        174800.0,
+        174800.0,
+        175750.0,
+        192050.0,
+        192500.0,
+        197090.0,
+        197600.0,
+        197750.0
       ]
     },
     "work_mode_split": {
-      "hybrid": 3,
-      "on-site": 6
+      "remote": 13,
+      "hybrid": 12,
+      "on-site": 12
     },
     "contract_time_split": {
-      "full_time": 22
+      "full_time": 61,
+      "part_time": 1
     }
   },
   "top_skills": [
     {
-      "skill": "Spring Boot",
-      "posting_count": 4,
-      "share": 0.1081,
+      "skill": "Java",
+      "posting_count": 20,
+      "share": 0.1653,
       "variants_merged": [
+        "Core Java"
+      ]
+    },
+    {
+      "skill": "full-stack software engineering",
+      "posting_count": 18,
+      "share": 0.1488,
+      "variants_merged": [
+        "full stack software engineering"
+      ]
+    },
+    {
+      "skill": "Python",
+      "posting_count": 16,
+      "share": 0.1322,
+      "variants_merged": []
+    },
+    {
+      "skill": "full-stack engineering",
+      "posting_count": 14,
+      "share": 0.1157,
+      "variants_merged": [
+        "full stack engineering"
+      ]
+    },
+    {
+      "skill": "Artificial Intelligence",
+      "posting_count": 10,
+      "share": 0.0826,
+      "variants_merged": [
+        "AI"
+      ]
+    },
+    {
+      "skill": "AWS",
+      "posting_count": 10,
+      "share": 0.0826,
+      "variants_merged": []
+    },
+    {
+      "skill": "React",
+      "posting_count": 10,
+      "share": 0.0826,
+      "variants_merged": [
+        "React JS"
+      ]
+    },
+    {
+      "skill": ".NET",
+      "posting_count": 9,
+      "share": 0.0744,
+      "variants_merged": []
+    },
+    {
+      "skill": "testing",
+      "posting_count": 9,
+      "share": 0.0744,
+      "variants_merged": [
+        "Testing"
+      ]
+    },
+    {
+      "skill": "Agile",
+      "posting_count": 8,
+      "share": 0.0661,
+      "variants_merged": [
+        "agile"
+      ]
+    },
+    {
+      "skill": "debugging",
+      "posting_count": 8,
+      "share": 0.0661,
+      "variants_merged": [
+        "Debugging",
+        "debug"
+      ]
+    },
+    {
+      "skill": "Large Language Models",
+      "posting_count": 8,
+      "share": 0.0661,
+      "variants_merged": [
+        "Generative AI",
+        "LLM",
+        "LLMs",
+        "generative AI",
+        "large language models"
+      ]
+    },
+    {
+      "skill": "software architecture",
+      "posting_count": 7,
+      "share": 0.0579,
+      "variants_merged": []
+    },
+    {
+      "skill": "software development",
+      "posting_count": 7,
+      "share": 0.0579,
+      "variants_merged": []
+    },
+    {
+      "skill": "Agentic AI",
+      "posting_count": 6,
+      "share": 0.0496,
+      "variants_merged": [
+        "agentic AI"
+      ]
+    },
+    {
+      "skill": "backend engineering",
+      "posting_count": 6,
+      "share": 0.0496,
+      "variants_merged": []
+    },
+    {
+      "skill": "Spring Boot",
+      "posting_count": 6,
+      "share": 0.0496,
+      "variants_merged": [
+        "Spring boot",
         "Springboot"
       ]
     },
     {
-      "skill": "Java",
-      "posting_count": 3,
-      "share": 0.0811,
-      "variants_merged": []
+      "skill": "microservices",
+      "posting_count": 5,
+      "share": 0.0413,
+      "variants_merged": [
+        "Microservices"
+      ]
     },
     {
-      "skill": "Oracle Cloud Infrastructure",
-      "posting_count": 3,
-      "share": 0.0811,
+      "skill": "SQL",
+      "posting_count": 5,
+      "share": 0.0413,
       "variants_merged": []
     },
     {
       "skill": "AI agents",
-      "posting_count": 2,
-      "share": 0.0541,
-      "variants_merged": [
-        "Agentic AI"
-      ]
-    },
-    {
-      "skill": "AI tools",
-      "posting_count": 2,
-      "share": 0.0541,
-      "variants_merged": []
-    },
-    {
-      "skill": "AI-native engineering practices",
-      "posting_count": 2,
-      "share": 0.0541,
-      "variants_merged": []
-    },
-    {
-      "skill": "Angular",
-      "posting_count": 2,
-      "share": 0.0541,
-      "variants_merged": []
-    },
-    {
-      "skill": "Artificial Intelligence",
-      "posting_count": 2,
-      "share": 0.0541,
-      "variants_merged": [
-        "AI",
-        "artificial intelligence"
-      ]
-    },
-    {
-      "skill": "AWS Cloud",
-      "posting_count": 2,
-      "share": 0.0541,
-      "variants_merged": []
-    },
-    {
-      "skill": "Azure Functions",
-      "posting_count": 2,
-      "share": 0.0541,
-      "variants_merged": []
-    },
-    {
-      "skill": "CDS",
-      "posting_count": 2,
-      "share": 0.0541,
-      "variants_merged": []
-    },
-    {
-      "skill": "Cross Domain Solutions",
-      "posting_count": 2,
-      "share": 0.0541,
-      "variants_merged": []
-    },
-    {
-      "skill": "ECS",
-      "posting_count": 2,
-      "share": 0.0541,
-      "variants_merged": []
-    },
-    {
-      "skill": "Freedom",
-      "posting_count": 2,
-      "share": 0.0541,
-      "variants_merged": []
-    },
-    {
-      "skill": "isolated cloud regions",
-      "posting_count": 2,
-      "share": 0.0541,
-      "variants_merged": []
-    },
-    {
-      "skill": "Java J2EE",
-      "posting_count": 2,
-      "share": 0.0541,
-      "variants_merged": []
-    },
-    {
-      "skill": "Lambda",
-      "posting_count": 2,
-      "share": 0.0541,
-      "variants_merged": []
-    },
-    {
-      "skill": "Machine Learning",
-      "posting_count": 2,
-      "share": 0.0541,
-      "variants_merged": [
-        "ML",
-        "machine learning"
-      ]
-    },
-    {
-      "skill": "MicroServices",
-      "posting_count": 2,
-      "share": 0.0541,
-      "variants_merged": []
-    },
-    {
-      "skill": "Nuclear Power Management",
-      "posting_count": 2,
-      "share": 0.0541,
+      "posting_count": 4,
+      "share": 0.0331,
       "variants_merged": []
     }
   ],
   "run_notes": {
     "questions_and_answers": [
       {
-        "question": "Which kind of engineer: software, civil, mechanical, electrical?",
+        "question": "Which discipline of engineering: software, civil, mechanical, electrical, or chemical?",
         "answer": "Software engineer",
         "round": 1
       }
     ],
-    "postings_fetched": 155,
-    "postings_unique": 119,
-    "postings_relevant": 37,
-    "postings_analysed": 53,
-    "batches_run": 2,
+    "postings_fetched": 185,
+    "postings_unique": 127,
+    "postings_relevant": 121,
+    "postings_analysed": 122,
+    "batches_run": 3,
     "fetch_attempts": 1,
     "broadening_steps": [],
     "assumptions": [
-      "Role clarified as Software Engineer based on user answer.",
       "Seniority not stated; assumed any level.",
-      "Work mode not stated; assumed any.",
-      "Location scope interpreted as the state of Texas, USA based on common interpretation.",
-      "16 postings matched the title filter but the LLM judged them a different role; they were excluded from all statistics."
+      "Work mode not stated; assumed any work mode.",
+      "Applied your saved currency preference (INR).",
+      "Work mode not stated; assumed any mode.",
+      "Converted 2 salaries to annual pay (1 daily (text), 1 hourly (text)) using hourly x2080, daily x260, monthly x12.",
+      "1 postings matched the title filter but the LLM judged them a different role; they were excluded from all statistics."
     ],
-    "errors": [],
-    "model_used": "sarvam:sarvam-105b",
+    "errors": [
+      "BatchSkills primary: provider quota or rate limit reached (HTTP 429); trying the fallback model."
+    ],
+    "model_used": "gemini:gemini-3.5-flash (fallback gemini:gemini-3.5-flash-lite)",
     "data_source": "Adzuna API",
-    "generated_at": "2026-12-13T16:58:25.714936Z"
+    "generated_at": "2026-12-14T08:14:59.589447Z"
   }
 }

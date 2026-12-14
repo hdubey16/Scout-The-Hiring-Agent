@@ -6,85 +6,76 @@
     "location_scope": "city",
     "seniority": "any",
     "work_mode": "any",
-    "currency": null,
+    "currency": "INR",
     "notes": null
   },
-  "summary": "There are 27 relevant Data Analyst postings in Bangalore, with 85% posted in the last 14 days and 24 distinct employers. Only 1 salary was disclosed, so pay benchmarks are unavailable. Business Intelligence is the most requested skill, appearing in 4 postings.",
+  "summary": "We analyzed 53 relevant Data Analyst job postings in Bangalore, where recruitment activity is fresh with 85% of listings published within the last 14 days. The hiring market is broadly fragmented across 47 distinct employers, led by Eurofins GSC IT DC with 3 listings. Compensation data is thin, as only 4 postings disclosed salary details.",
   "insights": [
     {
-      "text": "Demand is low with 27 relevant postings and 24 distinct employers, indicating limited competition.",
-      "category": "competition",
-      "confidence": "Medium",
-      "postings_behind": 27,
-      "confidence_reason": "27 relevant postings is below the typical threshold for High confidence, but competition is clearly low with 24 employers.",
-      "evidence_posting_ids": [
-        "6002220974",
-        "6002218969",
-        "6000805333",
-        "6000805227",
-        "6000804540"
-      ]
-    },
-    {
-      "text": "85% of postings were posted in the last 14 days, showing recent and active demand.",
+      "text": "Hiring activity is active and recent, with 85% of the 53 relevant postings published within the last 14 days and 42% in the last 7 days.",
       "category": "demand",
-      "confidence": "Medium",
-      "postings_behind": 27,
-      "confidence_reason": "Derived from share_posted_last_14_days = 0.8519 across 27 relevant postings.",
+      "confidence": "High",
+      "postings_behind": 53,
+      "confidence_reason": "Based on 53 postings (High needs 50).",
+      "evidence_posting_ids": [
+        "6002220974",
+        "6002220781",
+        "6002218969",
+        "6002207421",
+        "6001429083"
+      ]
+    },
+    {
+      "text": "Employer competition is fragmented across 47 distinct employers, led by Eurofins GSC IT DC with 3 postings (6% market share).",
+      "category": "competition",
+      "confidence": "High",
+      "postings_behind": 53,
+      "confidence_reason": "Based on 53 postings (High needs 50).",
+      "evidence_posting_ids": [
+        "5988869393",
+        "5988869388",
+        "5969568913"
+      ]
+    },
+    {
+      "text": "Business Intelligence is the most sought-after skill found in 7 postings (13%), followed by SQL and reporting in 6 postings (11%) each.",
+      "category": "skills",
+      "confidence": "Low",
+      "postings_behind": 7,
+      "confidence_reason": "Only 7 postings; Medium needs 15.",
       "evidence_posting_ids": [
         "6002220974",
         "6002218969",
+        "6002207421",
+        "6000805227",
+        "5998119869"
+      ]
+    },
+    {
+      "text": "Data Analytics is specified in 5 postings (9%), while data management, data modeling, and data quality appear in 4 postings (8%) each.",
+      "category": "skills",
+      "confidence": "Low",
+      "postings_behind": 5,
+      "confidence_reason": "Only 5 postings; Medium needs 15.",
+      "evidence_posting_ids": [
+        "6002220974",
         "6000805333",
         "6000805227",
-        "6000804540"
+        "5999171090",
+        "5996767200"
       ]
     },
     {
-      "text": "Business Intelligence is the top skill, requested in 4 postings (14.81% share).",
-      "category": "skills",
-      "confidence": "Low",
-      "postings_behind": 4,
-      "confidence_reason": "Only 4 postings.",
-      "evidence_posting_ids": [
-        "6002220974",
-        "6002218969",
-        "5988869393",
-        "5984060008"
-      ]
-    },
-    {
-      "text": "Data Analytics appears in 3 postings (11.11% share), making it the second most common skill.",
-      "category": "skills",
-      "confidence": "Low",
-      "postings_behind": 3,
-      "confidence_reason": "Only 3 postings.",
-      "evidence_posting_ids": [
-        "6002220974",
-        "6000805227",
-        "5996767200",
-        "5996255177",
-        "5989807319"
-      ]
-    },
-    {
-      "text": "Only 1 salary was disclosed out of 27 postings, so compensation data is insufficient to assess pay levels.",
+      "text": "Salary transparency is very low with only 4 postings disclosing pay details (8% disclosure share), providing insufficient data to report salary benchmarks.",
       "category": "compensation",
       "confidence": "Low",
-      "postings_behind": 1,
-      "confidence_reason": "Insufficient disclosed salary data: only 1 employer-posted salary, well below the 5 needed for reliable analysis.",
+      "postings_behind": 4,
+      "confidence_reason": "Only 4 employer-disclosed salaries; a pay range needs at least 5.",
       "evidence_posting_ids": [
-        "5997996462"
-      ]
-    },
-    {
-      "text": "The top employer, Target, accounts for 7.41% of postings with 2 listings, and no employer dominates the market.",
-      "category": "competition",
-      "confidence": "Low",
-      "postings_behind": 2,
-      "confidence_reason": "Only 2 postings.",
-      "evidence_posting_ids": [
-        "6002220974",
-        "5987462482"
+        "5997996462",
+        "5993596793",
+        "5987233012",
+        "5967974292"
       ]
     }
   ],
@@ -95,41 +86,49 @@
       "high": null,
       "currency": "INR",
       "period": "annual",
-      "basis": "insufficient disclosed salary data (1 employer-posted salaries; need 5)"
+      "basis": "insufficient disclosed salary data (4 employer-posted salaries; need 5)"
     },
     "lead_skills": [
       "Business Intelligence",
+      "SQL",
+      "reporting",
       "Data Analytics",
-      "Artificial Intelligence",
-      "data management",
-      "SQL"
+      "data modeling"
     ],
     "jd_tips": [
-      "Lead the job description with Business Intelligence and Data Analytics, as these are the most frequently requested skills.",
-      "Mention SQL and data management to capture additional relevant candidate interest.",
-      "Given the low competition, emphasize any specialization or domain-specific analytics to differentiate the role."
+      "Emphasize Business Intelligence and SQL prominently, as these are the top demanded technical skills.",
+      "Publish a competitive salary range in the listing to stand out, given that only 4 employers disclose compensation.",
+      "Specify work mode expectations clearly to capture candidate interest."
     ],
     "next_steps": []
   },
   "hiring_outlook": {
     "label": "Favourable",
-    "reason": "Favourable because demand is low with 27 relevant postings and competition is low across 24 employers, with no strong sign of a hiring squeeze."
+    "reason": "Demand is medium with 53 postings and 85% listed in the last 14 days, combined with broad competition across 47 employers."
   },
   "stats": {
-    "total_fetched": 147,
-    "total_unique": 114,
-    "relevant_count": 27,
-    "adzuna_total_count": 198,
+    "total_fetched": 70,
+    "total_unique": 53,
+    "relevant_count": 53,
+    "adzuna_total_count": 61,
     "recency": {
-      "share_7d": 0.4815,
-      "share_14d": 0.8519,
+      "share_7d": 0.4151,
+      "share_14d": 0.8491,
       "share_30d": 1.0,
       "newest": "2026-12-13T12:48:43Z",
-      "oldest": "2026-11-14T12:32:14Z"
+      "oldest": "2026-11-16T22:16:20Z"
     },
     "top_employers": [
       {
+        "name": "Eurofins GSC IT DC",
+        "count": 3
+      },
+      {
         "name": "Target",
+        "count": 2
+      },
+      {
+        "name": "Smiths Detection",
         "count": 2
       },
       {
@@ -137,47 +136,39 @@
         "count": 2
       },
       {
-        "name": "Eurofins GSC IT DC",
+        "name": "JPMorganChase",
         "count": 2
+      },
+      {
+        "name": "Stryker",
+        "count": 1
       },
       {
         "name": "Cisco",
         "count": 1
       },
       {
-        "name": "Labcorp",
+        "name": "Magna International, Inc",
         "count": 1
       },
       {
-        "name": "Kyndryl",
+        "name": "Future Standard",
         "count": 1
       },
       {
-        "name": "Insight Global",
-        "count": 1
-      },
-      {
-        "name": "BlackRock",
-        "count": 1
-      },
-      {
-        "name": "Scripbox",
-        "count": 1
-      },
-      {
-        "name": "Schneider Electric",
+        "name": "Stanley Black and Decker",
         "count": 1
       }
     ],
-    "distinct_employers": 24,
-    "top_employer_share": 0.0741,
+    "distinct_employers": 47,
+    "top_employer_share": 0.0566,
     "salary": {
       "currency": "INR",
       "period": "annual",
-      "n_disclosed": 1,
+      "n_disclosed": 4,
       "n_predicted_excluded": 0,
       "n_outliers_dropped": 0,
-      "disclosure_share": 0.037,
+      "disclosure_share": 0.0755,
       "sufficient": false,
       "median": null,
       "p25": null,
@@ -185,165 +176,186 @@
       "min": null,
       "max": null,
       "n_period_converted": 0,
+      "source_currency": null,
+      "fx_rate": null,
       "notes": [
-        "Insufficient disclosed salary data: 1 employer-posted salaries (need at least 5)."
+        "Insufficient disclosed salary data: 4 employer-posted salaries (need at least 5)."
+      ],
+      "values": [
+        600000.0,
+        1450000.0,
+        1600000.0,
+        1950000.0
       ]
     },
-    "work_mode_split": {},
+    "work_mode_split": {
+      "on-site": 1,
+      "hybrid": 1
+    },
     "contract_time_split": {
-      "full_time": 13
+      "full_time": 25
     }
   },
   "top_skills": [
     {
       "skill": "Business Intelligence",
-      "posting_count": 4,
-      "share": 0.1481,
+      "posting_count": 7,
+      "share": 0.1321,
       "variants_merged": [
-        "BI"
+        "business intelligence"
       ]
     },
     {
-      "skill": "Data Analytics",
-      "posting_count": 3,
-      "share": 0.1111,
+      "skill": "reporting",
+      "posting_count": 6,
+      "share": 0.1132,
+      "variants_merged": [
+        "Reporting"
+      ]
+    },
+    {
+      "skill": "SQL",
+      "posting_count": 6,
+      "share": 0.1132,
       "variants_merged": []
     },
     {
-      "skill": "Artificial Intelligence",
-      "posting_count": 2,
-      "share": 0.0741,
+      "skill": "Data Analytics",
+      "posting_count": 5,
+      "share": 0.0943,
       "variants_merged": [
-        "AI"
+        "data analytics"
       ]
     },
     {
       "skill": "data management",
-      "posting_count": 2,
-      "share": 0.0741,
+      "posting_count": 4,
+      "share": 0.0755,
       "variants_merged": [
         "Data Management"
       ]
     },
     {
-      "skill": "SQL",
-      "posting_count": 2,
-      "share": 0.0741,
+      "skill": "data modeling",
+      "posting_count": 4,
+      "share": 0.0755,
+      "variants_merged": [
+        "data modelling"
+      ]
+    },
+    {
+      "skill": "data quality",
+      "posting_count": 4,
+      "share": 0.0755,
       "variants_merged": []
     },
     {
-      "skill": "actionable insights",
-      "posting_count": 1,
-      "share": 0.037,
+      "skill": "dashboards",
+      "posting_count": 3,
+      "share": 0.0566,
       "variants_merged": []
     },
     {
-      "skill": "advanced analytics",
-      "posting_count": 1,
-      "share": 0.037,
+      "skill": "data governance",
+      "posting_count": 3,
+      "share": 0.0566,
+      "variants_merged": [
+        "Data Governance"
+      ]
+    },
+    {
+      "skill": "Data Science",
+      "posting_count": 3,
+      "share": 0.0566,
+      "variants_merged": [
+        "Data science"
+      ]
+    },
+    {
+      "skill": "Python",
+      "posting_count": 3,
+      "share": 0.0566,
+      "variants_merged": []
+    },
+    {
+      "skill": "research",
+      "posting_count": 3,
+      "share": 0.0566,
       "variants_merged": []
     },
     {
       "skill": "Apache Spark",
-      "posting_count": 1,
-      "share": 0.037,
+      "posting_count": 2,
+      "share": 0.0377,
       "variants_merged": [
         "PySpark"
       ]
     },
     {
       "skill": "Application Development",
-      "posting_count": 1,
-      "share": 0.037,
+      "posting_count": 2,
+      "share": 0.0377,
       "variants_merged": []
+    },
+    {
+      "skill": "Artificial Intelligence",
+      "posting_count": 2,
+      "share": 0.0377,
+      "variants_merged": [
+        "AI"
+      ]
     },
     {
       "skill": "Automation",
-      "posting_count": 1,
-      "share": 0.037,
-      "variants_merged": []
+      "posting_count": 2,
+      "share": 0.0377,
+      "variants_merged": [
+        "automation"
+      ]
     },
     {
-      "skill": "Clinical Data",
-      "posting_count": 1,
-      "share": 0.037,
-      "variants_merged": []
+      "skill": "Azure",
+      "posting_count": 2,
+      "share": 0.0377,
+      "variants_merged": [
+        "Microsoft Azure"
+      ]
     },
     {
-      "skill": "cloud-based data platforms",
-      "posting_count": 1,
-      "share": 0.037,
+      "skill": "business analysis",
+      "posting_count": 2,
+      "share": 0.0377,
       "variants_merged": []
     },
     {
       "skill": "Credit Risk",
-      "posting_count": 1,
-      "share": 0.037,
+      "posting_count": 2,
+      "share": 0.0377,
       "variants_merged": []
     },
     {
-      "skill": "CROs",
-      "posting_count": 1,
-      "share": 0.037,
-      "variants_merged": [
-        "Sponsors"
-      ]
-    },
-    {
-      "skill": "customer portals",
-      "posting_count": 1,
-      "share": 0.037,
-      "variants_merged": []
-    },
-    {
-      "skill": "dashboards",
-      "posting_count": 1,
-      "share": 0.037,
-      "variants_merged": []
-    },
-    {
-      "skill": "data collection",
-      "posting_count": 1,
-      "share": 0.037,
-      "variants_merged": []
-    },
-    {
-      "skill": "data discrepancies",
-      "posting_count": 1,
-      "share": 0.037,
-      "variants_merged": []
-    },
-    {
-      "skill": "data engineering",
-      "posting_count": 1,
-      "share": 0.037,
-      "variants_merged": []
-    },
-    {
-      "skill": "data modelling",
-      "posting_count": 1,
-      "share": 0.037,
+      "skill": "data architecture",
+      "posting_count": 2,
+      "share": 0.0377,
       "variants_merged": []
     }
   ],
   "run_notes": {
     "questions_and_answers": [],
-    "postings_fetched": 147,
-    "postings_unique": 114,
-    "postings_relevant": 27,
-    "postings_analysed": 31,
-    "batches_run": 1,
+    "postings_fetched": 70,
+    "postings_unique": 53,
+    "postings_relevant": 53,
+    "postings_analysed": 53,
+    "batches_run": 2,
     "fetch_attempts": 1,
     "broadening_steps": [],
     "assumptions": [
       "Seniority not stated; assumed any level.",
-      "Work mode not stated; assumed any.",
-      "4 postings matched the title filter but the LLM judged them a different role; they were excluded from all statistics.",
-      "Evidence is thin: only 27 relevant postings remain after the LLM relevance check (target minimum 30); findings are low confidence."
+      "Work mode not stated; assumed any work mode."
     ],
     "errors": [],
-    "model_used": "sarvam:sarvam-105b",
+    "model_used": "gemini:gemini-3.5-flash (fallback gemini:gemini-3.5-flash-lite)",
     "data_source": "Adzuna API",
-    "generated_at": "2026-12-13T16:58:00.510107Z"
+    "generated_at": "2026-12-14T08:13:01.215327Z"
   }
 }

@@ -2,7 +2,7 @@
   {
     "round": 1,
     "questions": [
-      "Which kind of engineer: software, civil, mechanical, electrical?"
+      "Which discipline of engineering: software, civil, mechanical, electrical, or chemical?"
     ],
     "answers": [
       "Software engineer"

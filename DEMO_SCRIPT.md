@@ -16,12 +16,12 @@
 > broaden and fetch again, at most twice. The fan-out to `analyze_batch` is LangGraph's `Send`
 > API, so large result sets are analysed in parallel batches."
 
-**2. Start a scout, pause and resume (35 s).** In the browser, type "Engineer, Texas", then
+**2. Start a scout, pause and resume (35 s).** In the browser, enter Role "Engineer" and Location "Texas", then
 Start scouting.
 > "'Engineer' could mean several disciplines, so the agent paused with `interrupt()`. The run is
-> checkpointed in SQLite and the server is idle." Click **software**, type "Whole state",
+> checkpointed in SQLite and the server is idle." Type "Software engineer" and "Whole state",
 > Continue. "That's `Command(resume=...)` on the same thread id. If I refreshed now, the page
-> would rebuild itself from the checkpoint." The progress list shows each step as it runs.
+> would rebuild itself from the checkpoint." The status line names the step running now.
 
 **3. The code, briefly (45 s).**
 - `backend/src/scout/state.py`: "One typed state, every field documented. `postings` uses
@@ -40,7 +40,7 @@ Start scouting.
 **4. The brief (35 s).** Back in the browser, the run has finished.
 > "The outlook label comes from a deterministic rule, not the model. Each insight shows a
 > confidence tag and how many postings it rests on." Scroll to **Run notes**: "My answers,
-> every assumption, any API errors." Then in a terminal:
+> how many postings were analysed, and every assumption." Then in a terminal:
 > `python backend/scripts/verify_brief.py backend/outputs/<thread_id>` — "an independent
 > script recomputes every number from the exported postings and checks the brief."
 
