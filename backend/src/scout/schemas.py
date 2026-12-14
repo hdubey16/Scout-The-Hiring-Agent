@@ -63,6 +63,12 @@ class ParsedRequest(BaseModel):
             return None
         return v
 
+    @field_validator("currency")
+    @classmethod
+    def _upper_currency(cls, v: str | None) -> str | None:
+        """ISO codes are upper case ("usd" from a model or a user -> "USD")."""
+        return v.strip().upper() if isinstance(v, str) else v
+
 
 class IntakeResult(BaseModel):
     """Result of reading the request (and any clarification answers so far)."""
@@ -231,6 +237,12 @@ class SalaryStats(BaseModel):
     min: float | None = None
     max: float | None = None
     n_period_converted: int = 0
+    source_currency: str | None = Field(
+        default=None, description="Postings' currency when figures were converted, else null."
+    )
+    fx_rate: float | None = Field(
+        default=None, description="Multiplier applied: 1 source_currency = fx_rate currency."
+    )
     notes: list[str] = Field(default_factory=list)
     values: list[float] = Field(
         default_factory=list, description="Annualised employer salaries used (for charts)."

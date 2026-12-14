@@ -34,7 +34,12 @@ from scout.nodes.brief import render_markdown, save_preferences, write_brief
 from scout.nodes.fetch import broaden, collect_postings, fetch_agent
 from scout.nodes.intake import clarify, intake
 from scout.nodes.plan import approve_plan, plan_search
-from scout.routing import route_after_fetch, route_after_intake, route_after_plan
+from scout.routing import (
+    route_after_analysis,
+    route_after_fetch,
+    route_after_intake,
+    route_after_plan,
+)
 from scout.state import AgentState
 from scout.tools.adzuna import search_jobs
 
@@ -113,7 +118,13 @@ def build_graph(
     # Map-reduce: Send one analyze_batch task per batch; merge once all finish.
     g.add_conditional_edges("compute_stats", fan_out_batches, ["analyze_batch", "merge_skills"])
     g.add_edge("analyze_batch", "merge_skills")
-    g.add_edge("merge_skills", "assess_outlook")
+    # Conditional edge #2b: after the LLM relevance check, still too few? Broaden again
+    # (same retry cap). Only postings not yet analysed are sent on the next pass.
+    g.add_conditional_edges(
+        "merge_skills",
+        route_after_analysis,
+        {"broaden": "broaden", "assess_outlook": "assess_outlook"},
+    )
     g.add_edge("assess_outlook", "write_brief")
     g.add_edge("write_brief", "render_markdown")
     g.add_edge("render_markdown", "save_preferences")

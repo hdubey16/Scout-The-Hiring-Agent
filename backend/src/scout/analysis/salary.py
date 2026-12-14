@@ -101,14 +101,32 @@ def compute_salary_stats(
     if dropped:
         notes.append(f"{dropped} salary outliers outside 1.5xIQR were dropped.")
 
-    if requested_currency and requested_currency.upper() != currency:
-        assumptions.append(
-            f"You asked for {requested_currency.upper()}; salaries are reported in {currency} "
-            "(the postings' currency). No exchange-rate conversion was performed."
-        )
+    source_currency: str | None = None
+    fx_rate: float | None = None
+    want = requested_currency.upper() if requested_currency else None
+    if want and want != currency:
+        units = config.FX_UNITS_PER_USD
+        if want in units and currency in units:
+            # Outlier filtering and percentiles are scale-invariant, so converting the
+            # final annual values gives the same result as converting every posting.
+            fx_rate = units[want] / units[currency]
+            annual = [v * fx_rate for v in annual]
+            source_currency, currency = currency, want
+            assumptions.append(
+                f"Salaries were posted in {source_currency} and converted to {want} at "
+                f"1 {source_currency} = {fx_rate:.6g} {want} ({config.FX_AS_OF}; "
+                "approximate, not a live rate)."
+            )
+        else:
+            assumptions.append(
+                f"You asked for {want}; salaries are reported in {currency} (the postings' "
+                f"currency) because no reference rate for {want}/{currency} is configured."
+            )
 
     stats = SalaryStats(
         currency=currency,
+        source_currency=source_currency,
+        fx_rate=round(fx_rate, 8) if fx_rate else None,
         n_disclosed=len(annual),
         n_predicted_excluded=len(predicted),
         n_outliers_dropped=dropped,

@@ -90,11 +90,26 @@ def test_fewer_than_five_disclosed_is_insufficient():
     assert any("Insufficient" in n for n in stats.notes)
 
 
-def test_requested_currency_not_converted():
+def test_requested_currency_converts_with_a_stated_dated_rate():
+    """Asked for USD on Indian postings: figures in USD, rate recorded and explained."""
+    from scout import config
+
+    ps = [P(i, 900_000 + i * 50_000, 1_100_000 + i * 50_000) for i in range(8)]
+    base, _ = compute_salary_stats(ps, "INR")
+    usd, assumptions = compute_salary_stats(ps, "INR", requested_currency="usd")
+    rate = config.FX_UNITS_PER_USD["USD"] / config.FX_UNITS_PER_USD["INR"]
+    assert (usd.currency, usd.source_currency, usd.fx_rate) == ("USD", "INR", round(rate, 8))
+    for key in ("median", "p25", "p75"):
+        assert abs(getattr(usd, key) - getattr(base, key) * rate) <= 1
+    assert (usd.n_disclosed, usd.disclosure_share) == (base.n_disclosed, base.disclosure_share)
+    assert any("converted to USD" in a and "not a live rate" in a for a in assumptions)
+
+
+def test_requested_currency_without_a_rate_is_reported_not_guessed():
     ps = [P(i, 900_000, 1_100_000) for i in range(5)]
-    stats, assumptions = compute_salary_stats(ps, "INR", requested_currency="usd")
-    assert stats.currency == "INR"
-    assert any("No exchange-rate conversion" in a for a in assumptions)
+    stats, assumptions = compute_salary_stats(ps, "INR", requested_currency="JPY")
+    assert (stats.currency, stats.fx_rate) == ("INR", None)
+    assert any("no reference rate" in a for a in assumptions)
 
 
 def test_inr_monthly_band():
@@ -181,3 +196,16 @@ def test_confidence_thresholds():
     assert confidence_for("compensation", 60, s, False)[0] == "High"
     assert confidence_for("compensation", 60, _stats(100, spread=0.9), False)[0] == "Medium"
     assert confidence_for("compensation", 60, _stats(100), False)[0] == "Low"  # no salary
+
+
+def test_confidence_reason_names_the_threshold_actually_applied():
+    """Regression: a brief said pay 'fails the requirement of at least 30 disclosed salaries'
+    when the pay-range minimum is 5. Reasons now come from code and name the real bar."""
+    from scout import config
+
+    thin = MarketStats(relevant_count=22, salary=SalaryStats(currency="USD", n_disclosed=3))
+    level, why = confidence_for("compensation", 3, thin, False)
+    assert level == "Low"
+    assert f"at least {config.MIN_DISCLOSED_FOR_STATS}" in why and "30" not in why
+    level, why = confidence_for("demand", 22, thin, False)
+    assert level == "Medium" and f"High needs {config.CONF_HIGH_MIN_POSTINGS}" in why

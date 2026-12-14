@@ -80,6 +80,20 @@ COUNTRY_CURRENCY = {
     "nz": "NZD", "pl": "PLN", "sg": "SGD", "za": "ZAR",
 }  # fmt: skip
 
+# Currency conversion: approximate reference rates (units of currency per 1 USD).
+# Deliberately static and dated, not a live feed: the brief states the rate and date it
+# used. Override with FX_RATES="INR=84.5,EUR=0.91" (units per USD) to refresh them.
+FX_AS_OF = os.getenv("FX_AS_OF", "mid-2025 reference rates")
+FX_UNITS_PER_USD: dict[str, float] = {
+    "USD": 1.0, "EUR": 0.92, "GBP": 0.79, "INR": 85.0, "AUD": 1.52, "CAD": 1.37,
+    "CHF": 0.88, "BRL": 5.5, "MXN": 18.5, "NZD": 1.68, "PLN": 3.95, "SGD": 1.34,
+    "ZAR": 18.2,
+}  # fmt: skip
+for _pair in filter(None, os.getenv("FX_RATES", "").split(",")):
+    _code, _, _rate = _pair.partition("=")
+    if _code.strip() and _rate.strip():
+        FX_UNITS_PER_USD[_code.strip().upper()] = float(_rate)
+
 # --- Analysis ----------------------------------------------------------------
 BATCH_SIZE = env_int("BATCH_SIZE", 50)
 TOP_SKILLS_STORED = 20

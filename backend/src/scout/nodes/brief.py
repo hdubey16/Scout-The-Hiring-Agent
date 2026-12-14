@@ -235,7 +235,18 @@ def _draft_issues(draft: BriefDraft, allowed: set[float]) -> list[str]:
 
 def _no_data_brief(state: AgentState) -> tuple[str, list[str]]:
     req = state["request"]
-    if not country_supported(state):
+    if not req.country_code and any(e.startswith("IntakeResult") for e in state.get("errors", [])):
+        # The model could not read the request (outage / quota): say that, truthfully.
+        summary = (
+            "The language model was unavailable, so the request could not be read and no "
+            "postings were searched (see Errors in the run notes). No market statistics are "
+            "reported."
+        )
+        steps = [
+            "Check the LLM API key and quota, then retry.",
+            "Configure a fallback model (LLM_FALLBACK_PROVIDER / LLM_FALLBACK_MODEL).",
+        ]
+    elif not country_supported(state):
         summary = (
             f"No job data is available for {req.location}: the Adzuna API does not cover "
             f"country '{req.country_code or 'unknown'}', so no market statistics could be computed."
@@ -386,9 +397,9 @@ def write_brief(state: AgentState) -> dict[str, Any]:
                 category=ins.category,
                 confidence=level,
                 postings_behind=behind,
-                confidence_reason=why
-                if level != ins.confidence
-                else (ins.confidence_reason or why),
+                # Always the deterministic reason: it names the threshold applied, so the
+                # model cannot misstate it (a real run cited the wrong salary minimum).
+                confidence_reason=why,
                 evidence_posting_ids=evidence_ids(ins, relevant, skills_by_posting),
             )
         )

@@ -25,8 +25,9 @@ from scout.analysis.outlook import compute_outlook
 from scout.analysis.skills import accept_merges, canonicalise, count_skills, unaliased
 from scout.llm import structured_call
 from scout.progress import emit
+from scout.routing import can_broaden
 from scout.schemas import BatchSkills, Posting, SkillMerges
-from scout.state import AgentState, BatchInput
+from scout.state import LLM_OFF_ROLE, AgentState, BatchInput
 
 DESC_CHARS = 600  # Adzuna descriptions are ~500 chars already; hard cap for safety
 
@@ -70,7 +71,9 @@ def fan_out_batches(state: AgentState) -> list[Send] | str:
     >200-postings case inside the context window. With nothing to analyse we
     skip straight to merge_skills.
     """
-    relevant = _relevant(state)
+    # After a broadening round, only postings the LLM has not read yet are sent.
+    seen = {it.posting_id for br in state.get("batch_results", []) for it in br.items}
+    relevant = [p for p in _relevant(state) if p.id not in seen]
     if not relevant:
         return "merge_skills"
     role = state["request"].role
@@ -156,9 +159,7 @@ def merge_skills(state: AgentState) -> dict[str, Any]:
     relevant = _relevant(state)
     if off_role:
         changed = [
-            p.model_copy(
-                update={"relevant": False, "relevance_reason": "LLM: not the requested role"}
-            )
+            p.model_copy(update={"relevant": False, "relevance_reason": LLM_OFF_ROLE})
             for p in relevant
             if p.id in off_role
         ]
@@ -168,7 +169,10 @@ def merge_skills(state: AgentState) -> dict[str, Any]:
             f"{len(changed)} postings matched the title filter but the LLM judged them a "
             "different role; they were excluded from all statistics."
         ]
-        if len(relevant) < config.MIN_RELEVANT:
+        # Only call it thin when no retry is left; otherwise route_after_analysis broadens.
+        if len(relevant) < config.MIN_RELEVANT and not can_broaden(
+            {**state, "relevant_count": len(relevant)}
+        ):
             notes.append(
                 f"Evidence is thin: only {len(relevant)} relevant postings remain after the "
                 f"LLM relevance check (target minimum {config.MIN_RELEVANT}); findings are low "

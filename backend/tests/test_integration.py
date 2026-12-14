@@ -140,3 +140,66 @@ def test_placeholder_llm_key_is_reported_as_missing(monkeypatch, capsys):
     monkeypatch.setenv("SARVAM_API_KEY", "your-sarvam-key")
     assert cli.main(["Data Analyst, Bangalore"]) == 2
     assert "SARVAM_API_KEY is not set" in capsys.readouterr().err
+
+
+def test_llm_outage_at_intake_does_not_ask_a_bogus_country_question(monkeypatch, capsys):
+    """Regression: with the model down, intake asked 'which country?' for 'Engineer, Texas'."""
+    from langchain_core.exceptions import ModelRateLimitError
+
+    r = default_responders()
+    r["IntakeResult"] = lambda m: ModelRateLimitError("429 RESOURCE_EXHAUSTED")
+    install_model(r)
+    calls = install_adzuna(monkeypatch, per_query=60)
+    assert cli.main(["Engineer, Texas", "--thread-id", "it-llm-down"]) == 0
+    out = capsys.readouterr().out
+    assert "I need a little more detail" not in out  # no pause, no invented question
+    brief = json.loads((_brief_dir(out) / "brief.json").read_text())
+    assert brief["summary"].startswith("The language model was unavailable")
+    assert any("IntakeResult" in e for e in brief["run_notes"]["errors"])
+    assert calls == []  # nothing was searched with a country we never resolved
+
+
+def test_more_than_200_postings_are_batched_and_merged(monkeypatch, capsys):
+    """Step 6 edge case: >200 postings -> several parallel Send batches, merged into one brief."""
+    install_model(default_responders(target=250))
+    install_adzuna(monkeypatch, per_query=250)
+    assert cli.main(["Data Analyst, Bangalore", "--thread-id", "it-large"]) == 0
+    out = capsys.readouterr().out
+    brief = json.loads((_brief_dir(out) / "brief.json").read_text())
+    rn = brief["run_notes"]
+    assert rn["postings_unique"] > 200
+    assert rn["batches_run"] >= 5  # BATCH_SIZE 50 -> at least 5 batches for >200
+    assert rn["postings_analysed"] == rn["postings_relevant"] > 200
+    assert brief["stats"]["relevant_count"] == rn["postings_relevant"]
+
+
+def test_llm_rejections_trigger_broadening_and_new_postings_only_are_analysed(monkeypatch, capsys):
+    """Regression: title filter passed 59, LLM kept 22, and the run never broadened.
+
+    "Enough postings?" must use the count after the LLM relevance check, and a
+    second analysis pass must not re-send postings the LLM already read.
+    """
+    r = default_responders()
+    seen: list[str] = []  # the fake ad text starts "Ref <n>.": unique per posting
+    base_extract = r["BatchSkills"]
+
+    def extract(m):
+        out = base_extract(m)
+        b = json.loads(str(m[-1].content)[str(m[-1].content).index("{") :])
+        first_pass = not seen
+        for p, item in zip(b["postings"], out["items"], strict=True):
+            seen.append(p["description"].split(".")[0])
+            if first_pass and int(item["posting_id"][1:]) >= 15:
+                item["is_relevant"] = False  # LLM: 25 of 40 are a different role
+        return out
+
+    r["BatchSkills"] = extract
+    install_model(r)
+    install_adzuna(monkeypatch, per_query=lambda kw: 40 if kw.get("where") else 60)
+    assert cli.main(["Data Analyst, Bangalore", "--thread-id", "it-llm-thin"]) == 0
+    brief = json.loads((_brief_dir(capsys.readouterr().out) / "brief.json").read_text())
+    rn = brief["run_notes"]
+    assert rn["fetch_attempts"] >= 2 and rn["broadening_steps"]  # it did broaden
+    assert len(seen) == len(set(seen))  # nobody analysed twice
+    assert rn["postings_relevant"] >= 30
+    assert not any(a.startswith("Evidence is thin") for a in rn["assumptions"])

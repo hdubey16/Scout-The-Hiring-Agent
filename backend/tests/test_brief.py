@@ -225,7 +225,9 @@ def test_rate_limit_is_not_retried_and_falls_back(monkeypatch):
     )
     assert calls["n"] == 1  # primary tried once, then straight to the fallback model
     assert out["brief"].summary == "We analysed 60 relevant postings."
-    assert any("rate limited, not retrying" in e for e in out["brief"].run_notes.errors)
+    errs = out["brief"].run_notes.errors
+    assert any("quota or rate limit reached (HTTP 429); trying the fallback" in e for e in errs)
+    assert all(len(e) < 200 for e in errs)  # one readable line, no provider dump
 
 
 def test_independent_verifier_passes_on_a_fresh_export(monkeypatch):

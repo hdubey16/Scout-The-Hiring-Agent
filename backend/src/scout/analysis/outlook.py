@@ -81,7 +81,9 @@ def compute_outlook(
     if n == 0:
         label = "Hard to fill"
         reason = (
-            "No relevant postings were found even after broadening, so there is no market "
+            "No relevant postings were found"
+            + (" even after broadening" if broadening_required else "")
+            + ", so there is no market "
             "evidence; treat this label as a caution, not a measurement."
         )
     elif demand == "high" and pay_pressure == "high":
@@ -155,21 +157,40 @@ def confidence_for(
         return "Low", "Search was broadened beyond the requested location."
     if category == "compensation":
         if not salary or not salary.sufficient:
-            return "Low", "Too few employer-disclosed salaries."
+            n = salary.n_disclosed if salary else 0
+            return "Low", (
+                f"Only {n} employer-disclosed salaries; a pay range needs at least "
+                f"{config.MIN_DISCLOSED_FOR_STATS}."
+            )
         n = salary.n_disclosed
         spread = salary.spread
         if n < config.CONF_MEDIUM_MIN_POSTINGS:
-            return "Low", f"Only {n} disclosed salaries."
+            return "Low", (
+                f"Only {n} disclosed salaries; Medium needs {config.CONF_MEDIUM_MIN_POSTINGS}."
+            )
         if (
             n >= config.CONF_HIGH_MIN_DISCLOSED
             and postings_behind >= config.CONF_HIGH_MIN_POSTINGS
             and spread is not None
             and spread <= config.CONF_HIGH_MAX_PAY_SPREAD
         ):
-            return "High", f"{n} disclosed salaries with a tight spread."
-        return "Medium", f"{n} disclosed salaries; spread or count limits certainty."
+            return "High", (
+                f"{n} disclosed salaries (High needs {config.CONF_HIGH_MIN_DISCLOSED}) with a "
+                f"tight pay spread."
+            )
+        return "Medium", (
+            f"{n} disclosed salaries; High needs {config.CONF_HIGH_MIN_DISCLOSED} disclosed, "
+            f"{config.CONF_HIGH_MIN_POSTINGS} postings and a pay spread within "
+            f"{config.CONF_HIGH_MAX_PAY_SPREAD:.0%} of the median."
+        )
     if postings_behind >= config.CONF_HIGH_MIN_POSTINGS:
-        return "High", f"Based on {postings_behind} postings."
+        return "High", (
+            f"Based on {postings_behind} postings (High needs {config.CONF_HIGH_MIN_POSTINGS})."
+        )
     if postings_behind >= config.CONF_MEDIUM_MIN_POSTINGS:
-        return "Medium", f"Based on {postings_behind} postings."
-    return "Low", f"Only {postings_behind} postings."
+        return "Medium", (
+            f"Based on {postings_behind} postings; High needs {config.CONF_HIGH_MIN_POSTINGS}."
+        )
+    return "Low", (
+        f"Only {postings_behind} postings; Medium needs {config.CONF_MEDIUM_MIN_POSTINGS}."
+    )

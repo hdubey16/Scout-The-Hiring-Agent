@@ -73,9 +73,10 @@ def test_every_api_route_is_used_and_every_client_call_exists():
     client = (FRONTEND / "api" / "client.ts").read_text()
     # Normalise path params: FastAPI "{thread_id}" vs client "${encodeURIComponent(id)}".
     norm = lambda p: re.sub(r"\{[^}]+\}", "{}", p).replace("brief.{}", "brief.{}")  # noqa: E731
-    client_paths = {
-        re.sub(r"\$\{[^}]+\}", "{}", m) for m in re.findall(r"`(/api/[^`?]+)", client)
-    } | set(re.findall(r'"(/api/[a-z/]+)"', client))
+    templated = re.findall(r"`(?:\$\{BASE\})?(/api/[^`?]+)", client)  # optional API base prefix
+    client_paths = {re.sub(r"\$\{[^}]+\}", "{}", m) for m in templated} | set(
+        re.findall(r'"(/api/[a-z/]+)"', client)
+    )
     server = {norm(r) for r in routes}
     assert client_paths <= server, f"client calls missing routes: {client_paths - server}"
     assert server <= client_paths, f"routes no client uses: {server - client_paths}"

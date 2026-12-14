@@ -57,6 +57,10 @@ def template_fingerprint(p: Posting) -> str | None:
     return f"{norm(p.company)}|{norm(p.title)}|{norm(p.description)[:200]}"
 
 
+# relevance_reason set when the LLM judges a title-matched posting a different role.
+LLM_OFF_ROLE = "LLM: not the requested role"
+
+
 def dedupe_postings(
     existing: Sequence[Posting] | None, new: Sequence[Posting | dict[str, Any]] | None
 ) -> list[Posting]:

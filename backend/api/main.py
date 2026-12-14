@@ -24,8 +24,11 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError
 from sse_starlette.sse import EventSourceResponse
 
+from api.events import LABELS
 from api.runs import RunConflict, RunManager, RunNotFound
 from scout import config, llm
+from scout.pdf import render_pdf
+from scout.schemas import MarketBrief
 from scout.tools.adzuna import AdzunaAuthError, credentials
 
 FRONTEND_DIST = Path(
@@ -44,8 +47,11 @@ app = FastAPI(title="Talent Market Scout API", lifespan=lifespan)
 # Compresses the built JS/CSS; Starlette skips text/event-stream, so SSE stays live.
 app.add_middleware(GZipMiddleware, minimum_size=1024)
 app.add_middleware(
-    CORSMiddleware,  # Vite dev server only; in production the frontend is same-origin
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    CORSMiddleware,
+    # Vite dev server, plus any separately hosted frontend (e.g. the Vercel deploy):
+    # CORS_ORIGINS="https://scout.vercel.app,https://other.example".
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"]
+    + [o.strip().rstrip("/") for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()],
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -90,6 +96,23 @@ def config_problems() -> dict[str, str | None]:
 
 
 # --------------------------------------------------------------------------- routes
+@app.get("/api/graph")
+async def graph_json(request: Request):
+    """The compiled LangGraph, as nodes and edges, for the UI's graph map.
+
+    Read from ``graph.get_graph()`` at request time, so the map can never drift from
+    the code: conditional edges (routing decisions) are flagged as such.
+    """
+    g = manager(request).graph.get_graph()
+    nodes = [{"id": n.id, "label": LABELS.get(n.id, n.id.strip("_"))} for n in g.nodes.values()]
+    edges = [
+        {"source": e.source, "target": e.target, "conditional": bool(e.conditional),
+         "label": e.data if isinstance(e.data, str) else None}
+        for e in g.edges
+    ]  # fmt: skip
+    return {"nodes": nodes, "edges": edges}
+
+
 @app.get("/api/health")
 async def health():
     problems = config_problems()
@@ -169,7 +192,9 @@ async def retry_run(thread_id: str, request: Request):
 
 
 DOWNLOADS = {"json": ("brief.json", "application/json"), "md": ("brief.md", "text/markdown"),
-             "csv": ("postings.csv", "text/csv")}  # fmt: skip
+             "csv": ("postings.csv", "text/csv"),
+             # Built on request from brief.json, so every saved brief can be downloaded as PDF.
+             "pdf": ("brief.json", "application/pdf")}  # fmt: skip
 
 
 @app.get("/api/runs/{thread_id}/brief.{ext}")
@@ -185,6 +210,13 @@ async def download(thread_id: str, ext: str, request: Request):
     name, mime = DOWNLOADS[ext]
     if not folder or not (folder / name).exists():
         raise HTTPException(404, detail="The brief is not ready yet.")
+    if ext == "pdf":
+        brief = MarketBrief.model_validate_json((folder / name).read_text())
+        return Response(
+            render_pdf(brief),
+            media_type=mime,
+            headers={"Content-Disposition": f'attachment; filename="{thread_id}-brief.pdf"'},
+        )
     return FileResponse(folder / name, media_type=mime, filename=f"{thread_id}-{name}")
 
 

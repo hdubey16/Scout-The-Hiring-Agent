@@ -100,9 +100,14 @@ def test_start_interrupt_resume_done(monkeypatch):
             ("json", "application/json"),
             ("md", "text/markdown"),
             ("csv", "text/csv"),
+            ("pdf", "application/pdf"),
         ):
             d = c.get(f"/api/runs/{tid}/brief.{ext}")
             assert d.status_code == 200 and d.headers["content-type"].startswith(ctype)
+        pdf = c.get(f"/api/runs/{tid}/brief.pdf")
+        assert pdf.content.startswith(b"%PDF-") and b"%%EOF" in pdf.content[-64:]
+        assert f'filename="{tid}-brief.pdf"' in pdf.headers["content-disposition"]
+        assert c.get(f"/api/runs/{tid}/brief.exe").status_code == 404
 
 
 def test_last_event_id_replays_only_missed(monkeypatch):

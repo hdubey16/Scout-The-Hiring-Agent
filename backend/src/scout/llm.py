@@ -164,6 +164,12 @@ def _attempt(model: BaseChatModel, schema: type[T], messages: list[BaseMessage])
     return parsed if isinstance(parsed, schema) else schema.model_validate(parsed)
 
 
+def _first_line(text: str, limit: int = 160) -> str:
+    """Errors land in a client-facing brief: keep one short line, not a provider dump."""
+    line = text.strip().splitlines()[0] if text.strip() else "no detail"
+    return line if len(line) <= limit else line[: limit - 1] + "…"
+
+
 def structured_call(
     schema: type[T],
     messages: Sequence[BaseMessage],
@@ -180,6 +186,7 @@ def structured_call(
     """
     errors: list[str] = []
     for role in ("primary", "fallback"):
+        next_step = "trying the fallback model" if role == "primary" else "no model left"
         try:
             model = get_model(purpose) if role == "primary" else get_fallback_model(purpose)
         except LLMConfigError as exc:
@@ -192,8 +199,11 @@ def structured_call(
             try:
                 return StructuredResult(_attempt(model, schema, convo), errors)
             except (ValidationError, ValueError) as exc:
-                reason = str(exc)[:800]
-                errors.append(f"{schema.__name__} {role} attempt {attempt + 1}: invalid ({reason})")
+                reason = str(exc)[:800]  # full reason goes back to the model, not the brief
+                errors.append(
+                    f"{schema.__name__} {role} attempt {attempt + 1}: invalid output, "
+                    f"asked the model to correct it ({_first_line(reason)})"
+                )
                 convo = [
                     *convo,
                     HumanMessage(
@@ -201,12 +211,17 @@ def structured_call(
                         f"Call the {schema.__name__} tool again with corrected arguments."
                     ),
                 ]
-            except ModelRateLimitError as exc:
+            except ModelRateLimitError:
                 # Quota / rate limit: retrying the same model at once only burns time
                 # and quota (the client already retried transient 429s). Move on.
-                errors.append(f"{schema.__name__} {role}: rate limited, not retrying ({exc})"[:400])
+                errors.append(
+                    f"{schema.__name__} {role}: provider quota or rate limit reached "
+                    f"(HTTP 429); {next_step}."
+                )
                 break
             except Exception as exc:  # network / provider errors
-                msg = f"{schema.__name__} {role} attempt {attempt + 1}: error ({exc!r})"
-                errors.append(msg[:900])
+                errors.append(
+                    f"{schema.__name__} {role} attempt {attempt + 1}: "
+                    f"{type(exc).__name__} ({_first_line(str(exc))})"
+                )
     return StructuredResult(None, errors)

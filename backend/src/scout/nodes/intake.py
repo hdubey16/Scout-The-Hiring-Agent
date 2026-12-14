@@ -90,7 +90,11 @@ def intake(state: AgentState, runtime: Runtime) -> dict[str, Any]:
     ambiguities = [] if parsed.is_clear else list(parsed.ambiguities)
 
     supported = (request.country_code or "") in config.SUPPORTED_COUNTRIES
-    if not supported and not any("country" in q.lower() for q in questions):
+    # Only ask about the country when the model actually read the request and found it
+    # unsupported. If the model failed, "unknown country" is our gap, not the user's:
+    # asking them would be a misleading question (the brief reports the LLM failure).
+    model_read_request = result.value is not None
+    if model_read_request and not supported and not any("country" in q.lower() for q in questions):
         ambiguities.append(
             f"Country '{request.country_code or 'unknown'}' is not covered by the Adzuna API."
         )

@@ -88,7 +88,8 @@ def verify(folder: Path) -> Report:
         )
         computed |= {len(predicted), share, len(employer_pay)}
         if "salary_annual" in (rows[0] if rows else {}):
-            values = sorted(float(x["salary_annual"]) for x in employer_pay)
+            fx = float(sal.get("fx_rate") or 1)  # recorded conversion, 1 if none
+            values = sorted(float(x["salary_annual"]) * fx for x in employer_pay)
             if len(values) >= 4:  # 1.5 x IQR outlier rule
                 q1, q3 = pct(values, 0.25), pct(values, 0.75)
                 lo, hi = q1 - 1.5 * (q3 - q1), q3 + 1.5 * (q3 - q1)

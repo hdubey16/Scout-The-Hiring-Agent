@@ -105,7 +105,16 @@ def render(brief: MarketBrief) -> str:
             "|---|---|",
         ]
         rows = [
-            ("Currency / period", f"{sal.currency} / {sal.period}"),
+            (
+                "Currency / period",
+                f"{sal.currency} / {sal.period}"
+                + (
+                    f" (converted from {sal.source_currency} at 1 {sal.source_currency} = "
+                    f"{sal.fx_rate} {sal.currency}; approximate reference rate)"
+                    if sal.source_currency and sal.fx_rate
+                    else ""
+                ),
+            ),
             ("Disclosed salaries used", sal.n_disclosed),
             ("Disclosure share", _pct(sal.disclosure_share)),
             ("Adzuna-estimated salaries excluded", sal.n_predicted_excluded),
@@ -134,8 +143,9 @@ def render(brief: MarketBrief) -> str:
         out += [f"- (round {q.round}) {q.question} → {q.answer}" for q in rn.questions_and_answers]
         out.append("")
     out += [
-        f"- Postings fetched / unique / relevant / analysed: {rn.postings_fetched} / "
-        f"{rn.postings_unique} / {rn.postings_relevant} / {rn.postings_analysed} "
+        f"- Postings fetched / unique / analysed by LLM / relevant (used in stats): "
+        f"{rn.postings_fetched} / {rn.postings_unique} / {rn.postings_analysed} / "
+        f"{rn.postings_relevant} "
         f"({rn.batches_run} analysis batches)",
         f"- Fetch rounds: {rn.fetch_attempts}",
     ]
@@ -204,7 +214,9 @@ def write_outputs(
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "brief.json").write_text(brief.model_dump_json(indent=2))
     (out_dir / "brief.md").write_text(markdown)
-    currency = brief.stats.salary.currency if brief.stats.salary else "USD"
+    sal = brief.stats.salary
+    # The CSV holds raw posted values, so period detection uses the postings' own currency.
+    currency = (sal.source_currency or sal.currency) if sal else "USD"
     (out_dir / "postings.csv").write_text(postings_csv(postings, currency))
     (out_dir / "skills.csv").write_text(skills_csv(posting_skills or {}))
     return out_dir

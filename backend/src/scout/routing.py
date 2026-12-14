@@ -50,6 +50,28 @@ def last_round_all_failed(state: AgentState) -> bool:
     return bool(results) and all(r.get("error") for r in results)
 
 
+def can_broaden(state: AgentState) -> bool:
+    """A further fetch round is allowed and could help."""
+    return (
+        state.get("fetch_attempts", 0) < config.MAX_FETCH_ATTEMPTS
+        and country_supported(state)
+        and not last_round_all_failed(state)
+    )
+
+
+def route_after_analysis(state: AgentState) -> Literal["broaden", "assess_outlook"]:
+    """Second look at "enough postings?", after the LLM relevance check.
+
+    The title filter can pass postings the LLM then judges a different role, so
+    the count that matters is the one after analysis. If it fell below the
+    minimum and a retry is left, broaden and fetch again (the at-most-twice cap
+    is shared with route_after_fetch via fetch_attempts).
+    """
+    if state.get("relevant_count", 0) < config.MIN_RELEVANT and can_broaden(state):
+        return "broaden"
+    return "assess_outlook"
+
+
 def route_after_fetch(state: AgentState) -> Literal["broaden", "compute_stats"]:
     """Fetch again (broadened) while evidence is thin and retries remain.
 

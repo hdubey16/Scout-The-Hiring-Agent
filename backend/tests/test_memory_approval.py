@@ -86,8 +86,9 @@ def test_preferences_persist_across_threads(monkeypatch):
     assert out["request"].currency == "USD"
     assert any("saved currency preference" in a for a in out["assumptions"])
     # INR market data is never converted with an invented rate
-    assert out["stats"].salary.currency == "INR"
-    assert any("No exchange-rate conversion" in a for a in out["assumptions"])
+    # The remembered USD preference now converts INR postings (rate recorded).
+    assert (out["stats"].salary.currency, out["stats"].salary.source_currency) == ("USD", "INR")
+    assert any("converted to USD" in a for a in out["assumptions"])
     assert memory.load_prefs(store, "someone-else") == {}
 
 

@@ -34,7 +34,7 @@ from scout.llm import get_fallback_model, get_model, structured_call
 from scout.progress import emit
 from scout.routing import country_supported, last_round_all_failed
 from scout.schemas import Posting, SearchPlan
-from scout.state import AgentState, dedupe_postings
+from scout.state import LLM_OFF_ROLE, AgentState, dedupe_postings
 from scout.tools.adzuna import search_jobs
 
 
@@ -183,6 +183,9 @@ def collect_postings(state: AgentState) -> dict[str, Any]:
     merged = dedupe_postings(state.get("postings", []), new)
     flagged = []
     for p in merged:
+        if p.relevance_reason == LLM_OFF_ROLE:  # the LLM already read it: keep its verdict
+            flagged.append(p)
+            continue
         ok, why = is_relevant(p, plan, request.seniority)
         flagged.append(p.model_copy(update={"relevant": ok, "relevance_reason": why}))
     relevant = sum(p.relevant for p in flagged)
