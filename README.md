@@ -1,5 +1,8 @@
 # Talent Market Scout
 
+**Live demo:** https://scout-the-hiring-agent.vercel.app (the free API host sleeps when idle;
+the first request can take about a minute).
+
 A LangGraph agent that turns a hiring request ("Data Analyst, Bangalore") into an
 evidence-backed **talent market brief**. It covers how many relevant jobs are open and who is
 hiring, what they pay, which skills employers want most, and how hard the role will be to hire.
@@ -482,7 +485,7 @@ Notes:
 - Keep `MAX_TOOL_CALLS_PER_ROUND` low on a public deployment: the free Adzuna key has a small
   daily quota, and every visitor's run spends your Gemini and Adzuna quota.
 
-**Live link:** _add the Vercel URL here once deployed._
+**Live link:** https://scout-the-hiring-agent.vercel.app (API: https://scout-the-hiring-agent.onrender.com/api/health). On the free Render plan the first request after ~15 idle minutes can take about a minute while it wakes.
 
 ## Repository map
 
