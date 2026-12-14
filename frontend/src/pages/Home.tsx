@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, ApiError } from "../api/client";
 import { ErrorCard, SetupNotice } from "../components/States";
-import { Button, Chip, Label, Switch, inputClass } from "../components/ui";
+import { Button, Chip, Label, inputClass } from "../components/ui";
 
 const EXAMPLES: [string, string][] = [
   ["Data Analyst", "Bangalore"],
@@ -21,7 +21,6 @@ export function Home() {
   const [seniority, setSeniority] = useState("");
   const [workMode, setWorkMode] = useState("");
   const [currency, setCurrency] = useState("");
-  const [approve, setApprove] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -41,7 +40,7 @@ export function Home() {
         seniority: seniority || null,
         work_mode: workMode || null,
         currency: currency.trim() ? currency.trim().toUpperCase() : null,
-        plan_approval: approve,
+        plan_approval: false,
       });
       navigate(`/scout/${thread_id}`);
     } catch (err) {
@@ -168,14 +167,6 @@ export function Home() {
               maxLength={3}
               placeholder="e.g. USD"
               onChange={(e) => setCurrency(e.target.value.replace(/[^a-zA-Z]/g, ""))}
-            />
-          </div>
-          <div className="sm:col-span-3">
-            <Switch
-              id="plan-approval"
-              checked={approve}
-              onChange={setApprove}
-              label="Let me approve the search plan before fetching"
             />
           </div>
         </div>
