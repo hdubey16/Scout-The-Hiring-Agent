@@ -9,14 +9,13 @@ hiring, what they pay, which skills employers want most, and how hard the role w
 If the request is ambiguous, it pauses to ask 1–3 questions. It fetches live postings from the
 Adzuna API through a tool the model drives, computes every statistic in plain Python, and has an
 LLM write the prose under a validator that rejects any number it cannot trace back to the data.
-A minimal web app handles the pause: enter a request, answer the clarifying questions (or
-approve the search plan), and read the brief.
+A minimal web app handles the pause: enter a request, answer the clarifying questions,
+and read the brief.
 
 | Light | Dark |
 |---|---|
 | ![Request](docs/screenshots/home-light.png) | ![Request](docs/screenshots/home-dark.png) |
 | ![Clarifying pause](docs/screenshots/clarify-light.png) | ![Clarifying pause](docs/screenshots/clarify-dark.png) |
-| ![Plan approval](docs/screenshots/plan-approval-light.png) | ![Plan approval](docs/screenshots/plan-approval-dark.png) |
 | ![Brief](docs/screenshots/brief-light.png) | ![Brief](docs/screenshots/brief-dark.png) |
 
 The screenshots were captured by Playwright against the test server (fake LLM and fake
@@ -84,8 +83,8 @@ graph TD;
   merge_skills --> assess_outlook --> write_brief --> render_markdown --> save_preferences --> END([end])
 ```
 
-Plan approval is chosen per run (`plan_approval` in the input state; `--approve-plan`, the
-web toggle, or `PLAN_APPROVAL=1`), and a conditional edge decides whether to pause.
+Plan approval is chosen per run (`plan_approval` in the input state; `--approve-plan` or
+`PLAN_APPROVAL=1` in the CLI; the web app always runs without it), and a conditional edge decides whether to pause.
 [`docs/graph.md`](docs/graph.md) holds the diagram generated from the compiled graph with
 `get_graph().draw_mermaid()`.
 
@@ -381,8 +380,7 @@ SQLite checkpoint, and resume still works on the same `thread_id` (tested).
 A minimal UI that shows only what the assessment asks for. React 19 + TypeScript (strict) +
 Vite, Tailwind v4, Radix primitives, Framer Motion and TanStack Query.
 
-- **Request:** role and location, plus optional seniority, work mode and currency, and a
-  switch for the plan-approval pause.
+- **Request:** role and location, plus optional seniority, work mode and currency.
 - **While running:** a one-line status naming the current step, any error, the clarify card
   (the agent's 1–3 questions, one answer field each, Continue) and, when enabled, the plan
   editor (title variants, location, date range, target postings).
